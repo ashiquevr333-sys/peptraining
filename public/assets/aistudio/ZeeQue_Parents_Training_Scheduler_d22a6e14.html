@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ZeeQue Parents Training Scheduler</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+Malayalam:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f4f8;--sf:#fff;--ink:#16202c;--mu:#5d6b7c;--ln:#d6dde6;--ac:#1f4fd8;--acs:#e3eaff;--ok:#16794a;--oks:#dcf3e6;--wa:#8a5a00;--was:#fff0cf;--er:#b4232c;--ers:#fde2e3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f151d;--sf:#18212c;--ink:#e8edf3;--mu:#9aa8b8;--ln:#2c3846;--ac:#7c9cff;--acs:#22305a;--ok:#5fd49a;--oks:#173a2b;--wa:#f0c15a;--was:#3b2f10;--er:#ff8f96;--ers:#41191c}}
+:root[data-theme=dark]{--bg:#0f151d;--sf:#18212c;--ink:#e8edf3;--mu:#9aa8b8;--ln:#2c3846;--ac:#7c9cff;--acs:#22305a;--ok:#5fd49a;--oks:#173a2b;--wa:#f0c15a;--was:#3b2f10;--er:#ff8f96;--ers:#41191c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,"Noto Sans Malayalam",system-ui,sans-serif}
+header{background:var(--sf);border-bottom:1px solid var(--ln);padding:14px 20px 0;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+h1{font-size:19px;font-weight:800;margin:0 0 10px}h2{font-size:16px;margin:0 0 10px}h3{font-size:14px;margin:18px 0 6px}
+nav{display:flex;gap:2px;overflow-x:auto}nav button{border:0;background:none;color:var(--mu);font:600 14px inherit;font-family:inherit;padding:9px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--ac);border-color:var(--ac)}
+main{max-width:1080px;margin:0 auto;padding:20px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{border-left:4px solid var(--ac);padding:4px 12px}.stat b{font-size:26px;display:block;line-height:1.1}.stat span{color:var(--mu);font-size:13px}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:middle}th{font-size:13px;color:var(--mu);font-weight:600}
+input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:6px 8px;max-width:100%}
+input[type=number]{width:70px}input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:600 14px inherit;font-family:inherit;cursor:pointer}.btn.sec{background:var(--acs);color:var(--ac)}.btn.no{background:var(--ers);color:var(--er)}.btn.ok{background:var(--oks);color:var(--ok)}
+.chip{display:inline-block;border:1px solid var(--ln);border-radius:5px;padding:2px 8px;margin:2px 3px 2px 0;font-size:13px;cursor:pointer;background:var(--bg);color:var(--mu);user-select:none}
+.chip.on{background:var(--acs);border-color:var(--ac);color:var(--ac);font-weight:600}
+.tr{cursor:grab;background:var(--acs);color:var(--ac);border-color:transparent;font-weight:600}
+.tag{border-radius:4px;padding:1px 8px;font-size:12px;font-weight:600}.Pending{background:var(--was);color:var(--wa)}.Approved,.Published{background:var(--oks);color:var(--ok)}.Rejected{background:var(--ers);color:var(--er)}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.day{border:1px dashed var(--mu);border-radius:6px;padding:3px 10px;font-size:13px;color:var(--mu)}.day.ov{background:var(--acs);border-color:var(--ac);color:var(--ac)}
+tr[draggable=true]{cursor:grab}tr.ov td{background:var(--acs)}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:end}.row label{display:flex;flex-direction:column;font-size:13px;color:var(--mu);gap:3px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:90%;display:none;z-index:9}
+.mu{color:var(--mu);font-size:13px}.w{background:var(--was);color:var(--wa);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:13px}
+header{background:linear-gradient(135deg,#142b66,#1f4fd8);border:0;padding:16px 20px 0;color:#fff}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}.logo{width:40px;height:40px;border-radius:11px;background:#fff;display:grid;place-items:center;font-size:21px}
+header h1{color:#fff;margin:0;font-size:18px}.sub{font-size:12.5px;opacity:.8}
+nav button{color:#d3deff;border:0;border-radius:10px 10px 0 0;padding:10px 16px}nav button:hover{background:rgba(255,255,255,.14)}nav button.on{background:var(--bg);color:var(--ac);border:0}
+main{padding-top:24px}.card{border-radius:14px;border-color:transparent;box-shadow:0 1px 2px rgba(20,32,60,.07),0 8px 22px rgba(20,32,60,.06)}
+.stat{background:var(--bg);border:0;border-radius:12px;padding:12px 14px}
+th{background:var(--bg)}th:first-child{border-radius:8px 0 0 8px}th:last-child{border-radius:0 8px 8px 0}th,td{border-bottom:1px solid var(--ln)}tr:hover td{background:color-mix(in srgb,var(--acs) 45%,transparent)}
+input,select{border-radius:8px;padding:8px 10px}.btn{padding:9px 16px;border-radius:8px;transition:filter .15s,transform .1s}.btn:hover{filter:brightness(1.1)}.btn:active{transform:translateY(1px)}
+.chip{padding:4px 11px;border-radius:999px}.tag{border-radius:999px;padding:2px 11px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.step{border:1px solid var(--ln);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.step.done{border-color:var(--ok);background:var(--oks)}.step.next{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}.step b{font-size:14px}.step span{font-size:13px;color:var(--mu)}
+.n{width:26px;height:26px;border-radius:50%;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-weight:800;font-size:13px}.step.done .n{background:var(--ok);color:#fff}.step .btn{margin-top:auto}
+#toast{box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:600}select[data-mv]{padding:4px 6px}
+:root:not([data-theme=light]){--bg:#070b14;--sf:#0d1424;--ink:#e9eef7;--mu:#8693a8;--ln:#1b2438;--ac:#f0568f;--acs:#3a1630;--ok:#34d27b;--oks:#0f2f22;--wa:#f5b440;--was:#35260a;--er:#ff7a85;--ers:#3a1519}
+body{padding-left:260px}
+header{position:fixed;left:0;top:0;bottom:0;width:260px;background:#0a0f1d;border-right:1px solid var(--ln);padding:18px 14px;overflow:auto;box-shadow:none}
+.brand{margin-bottom:22px}.logo{width:36px;height:36px;border-radius:10px;background:var(--acs)}header h1{font-size:14px;line-height:1.25}.sub{display:none}
+nav{flex-direction:column;gap:6px}.grp{display:flex;align-items:center;gap:8px;background:#2a1d0c;border:1px solid #5a3a10;color:#f59e0b;border-radius:999px;padding:10px 14px;font-weight:700}
+.sub-nav{margin-left:14px;padding-left:10px;border-left:1px solid var(--ln);display:flex;flex-direction:column;gap:4px}
+nav button,nav button:hover{text-align:left;border-radius:999px;color:var(--ink);padding:9px 14px;border:1px solid transparent;font-weight:600;background:none}nav button:hover{background:#121a2e}nav button.on,nav button.on:hover{background:#2a1d0c;border-color:#5a3a10;color:#f59e0b}
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--ln);font-size:13px;color:var(--mu)}.top b{color:var(--ac)}.usr{text-align:right;color:var(--ink);font-weight:700;line-height:1.2}.usr small{display:block;color:var(--mu);font-weight:400}
+main{padding-top:20px;max-width:1100px}.card{border:1px solid var(--ln);border-radius:18px;box-shadow:none}.stat{border-left:0;border:1px solid var(--ln);background:var(--bg)}
+.btn{border-radius:999px}.btn.sec{background:var(--acs);color:var(--ac)}
+.yrs{display:flex;gap:20px;flex-wrap:wrap}.ycard{width:340px;text-align:left;background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:22px;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s}.ycard:hover{border-color:var(--ac)}
+.hrt{width:48px;height:48px;border-radius:50%;background:var(--acs);display:grid;place-items:center;font-size:20px}.ycard .top2{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}.ycard b{font-size:24px;display:block}
+.tag.cr{background:#10284a;color:#5aa9ff}.sess{border-top:1px dashed var(--ln);margin-top:14px;padding-top:4px}.sess .n{flex:none;align-self:center;margin-top:16px}
+@media(max-width:800px){body{padding-left:0}header{position:static;width:auto;bottom:auto}.sub-nav{flex-direction:row;overflow-x:auto;border:0;margin:0;padding:0}nav{overflow-x:auto}.ycard{width:100%}}
+/* ===== Visual polish (CSS only; no logic changed) ===== */
+:root:not([data-theme=light]){--bg:#080c16;--sf:#0e1526;--sf2:#141d33;--ln:#202b44;--mu:#8e9bb3;--ink:#eaf0fa;--ac:#f0568f;--acs:#34142b;--r:16px}
+body{font-size:15px;line-height:1.55;letter-spacing:.005em;-webkit-font-smoothing:antialiased}
+h1,h2,h3{letter-spacing:-.01em}
+h2{font-size:18px;font-weight:800;margin:0 0 14px}
+h3{font-size:14px;font-weight:700;color:var(--mu);margin:22px 0 8px}
+/* sidebar */
+header{background:linear-gradient(180deg,#0b1122,#080c16);padding:22px 14px}
+.brand{padding:0 6px 18px;border-bottom:1px solid var(--ln);margin-bottom:18px}
+.logo{background:var(--acs);box-shadow:inset 0 0 0 1px #5b2347}
+header h1{font-size:14.5px;font-weight:800}
+.grp{font-size:13px;letter-spacing:.01em}
+.sub-nav{gap:2px;margin-left:18px;padding-left:12px}
+nav button,nav button:hover{font-size:14px;font-weight:600;color:var(--mu);transition:background .15s,color .15s}
+nav button:hover{background:var(--sf2);color:var(--ink)}
+nav button.on,nav button.on:hover{background:var(--acs);border-color:#5b2347;color:#ff8fb7}
+/* top bar */
+.top{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);padding:14px 28px}
+.top b{color:var(--ink);font-weight:700}
+.usr{font-size:13px}
+main{padding:28px 28px 60px;max-width:1120px}
+/* cards */
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);padding:22px 24px;margin-bottom:20px}
+.card:has(.days){border-left:4px solid var(--ac)}
+.card>h2:first-child{padding-bottom:12px;border-bottom:1px solid var(--ln);margin-bottom:16px}
+.mu{line-height:1.55}
+.card>p.mu{max-width:72ch}
+/* tables */
+table{border-collapse:separate;border-spacing:0}
+th{background:none;font-size:12.5px;font-weight:700;color:var(--mu);padding:10px 12px;border-bottom:1px solid var(--ln);white-space:nowrap}
+th:first-child,th:last-child{border-radius:0}
+td{padding:12px;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent)}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:var(--sf2)}
+td:first-child{font-weight:700;white-space:nowrap}
+/* week day pills */
+.days{gap:8px;margin:0 0 14px}
+.day{border:1px solid var(--ln);background:var(--sf2);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:600}
+.day.ov{border-style:solid}
+/* forms */
+input,select{background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:9px 12px;transition:border-color .15s,box-shadow .15s}
+input:hover,select:hover{border-color:#34425f}
+input:focus-visible,select:focus-visible{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+select[data-mv]{padding:6px 10px;font-size:13.5px}
+.row{gap:16px}.row label{font-size:12.5px;font-weight:600;gap:6px}
+/* buttons, chips, tags */
+.btn{font-size:14px;padding:10px 20px;box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 28%,transparent)}
+.btn:hover{filter:brightness(1.08)}
+.btn.sec,.btn.no,.btn.ok{box-shadow:none}
+.btn.sec{background:var(--sf2);color:var(--ink);border:1px solid var(--ln)}
+.btn.sec:hover{border-color:var(--ac);color:#ff8fb7;filter:none}
+.btn:focus-visible,.chip:focus-visible,.ycard:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.chip{padding:5px 13px;background:var(--sf2);transition:border-color .15s}
+.chip:hover{border-color:var(--ac)}
+.chip.on{background:var(--acs);border-color:#7a2c55;color:#ff8fb7}
+.chip.tr{background:var(--acs);color:#ff8fb7;border-color:#5b2347}
+.tag{font-size:12px;padding:3px 12px}
+.w{border-radius:10px;border:1px solid color-mix(in srgb,var(--wa) 35%,transparent);padding:10px 14px}
+/* dashboard */
+.grid{gap:14px}
+.stat{background:var(--sf2);border:1px solid var(--ln);border-radius:14px;padding:16px 18px}
+.stat b{font-size:30px;font-weight:800;margin-bottom:2px}
+.steps{gap:14px}
+.step{background:var(--sf2);border-radius:14px;padding:16px;gap:8px}
+.step.next{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+.step.done{background:var(--oks);border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+/* year cards */
+.ycard{background:var(--sf);border-radius:20px;transition:border-color .15s,transform .15s}
+.ycard:hover{transform:translateY(-2px)}
+.sess{margin-top:12px;padding-top:8px}
+/* misc */
+#toast{border-radius:12px;background:var(--ink);color:#0b1020}
+*{scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
+@media(max-width:800px){main{padding:18px 14px 50px}.top{padding:12px 16px;position:static}.card{padding:16px}header{padding:14px}.brand{margin-bottom:10px;padding-bottom:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{header,.top,.btn,#toast,input{display:none!important}body{padding-left:0!important;background:#fff!important;color:#000!important}.card{border:1px solid #ccc!important;break-inside:avoid;background:#fff!important}th,td,h2,.mu{color:#000!important}}
+.dayh td{background:var(--sf2)!important;font-weight:800;padding:10px 12px;border-bottom:1px solid var(--ln);border-top:1px solid var(--ln);font-size:14px;white-space:normal}
+.dayh .mu{font-weight:500;margin-left:6px}
+.mtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.mtab{border:2px solid var(--ln);border-radius:10px;padding:13px 8px;text-align:center;font-weight:800;font-size:14px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;background:var(--sf2);transition:background .15s,border-color .15s}.mtab:hover{border-color:var(--ac)}.mtab.on{background:var(--acs);border-color:var(--ac);color:#ff8fb7}.mtab .mu{margin-left:4px;font-weight:600}.mtab:focus-visible{outline:2px solid var(--ac);outline-offset:2px}@media(max-width:600px){.mtabs{grid-template-columns:repeat(2,1fr)}}
+.fld{display:flex;flex-direction:column;font-size:12.5px;font-weight:600;color:var(--mu);gap:6px}.msd{position:relative}.msb{font:inherit;font-size:14px;font-weight:500;color:var(--ink);background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:9px 12px;cursor:pointer;min-width:140px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}.msb:hover{border-color:var(--ac)}.msb span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}.msl{position:absolute;z-index:6;top:calc(100% + 4px);left:0;min-width:230px;max-width:340px;max-height:260px;overflow:auto;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.35)}.row .msl label{display:flex;flex-direction:row;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--ink)}.row .msl label:hover{background:var(--sf2)}.msl input{width:16px;height:16px;padding:0;margin:0;accent-color:var(--ac);flex:none}
+.btn[disabled]{opacity:.4;cursor:not-allowed;box-shadow:none}
+/* ===== Theme v2: indigo palette, works in light and dark ===== */
+:root,:root:not([data-theme=light]){--bg:#f3f5fb;--sf:#fff;--sf2:#eef1fa;--ink:#1a1f36;--mu:#626b8a;--ln:#e1e5f2;--ac:#4f46e5;--btn:#4f46e5;--acs:#e9e8ff;--ok:#0b8a5c;--oks:#d9f4e8;--wa:#8f5b00;--was:#fff0cf;--er:#c22a3c;--ers:#fde3e6;--r:16px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c0f1f;--sf:#141833;--sf2:#1b2040;--ink:#e9ecfb;--mu:#98a1c8;--ln:#272e57;--ac:#a5acff;--btn:#6a60f2;--acs:#262b5e;--ok:#4fd8a0;--oks:#10382b;--wa:#f2c25c;--was:#3a2e10;--er:#ff8d9b;--ers:#40181f}}
+:root[data-theme=dark]{--bg:#0c0f1f;--sf:#141833;--sf2:#1b2040;--ink:#e9ecfb;--mu:#98a1c8;--ln:#272e57;--ac:#a5acff;--btn:#6a60f2;--acs:#262b5e;--ok:#4fd8a0;--oks:#10382b;--wa:#f2c25c;--was:#3a2e10;--er:#ff8d9b;--ers:#40181f}
+body{background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(180deg,#232a6b 0%,#161a4a 55%,#0f1236 100%);border-right:0;color:#fff;box-shadow:4px 0 24px rgba(15,18,54,.18)}
+header h1{color:#fff}
+.brand{border-bottom:1px solid rgba(255,255,255,.14)}
+.logo{background:rgba(255,255,255,.16);box-shadow:none}
+.grp{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:#ffd479}
+.sub-nav{border-left:1px solid rgba(255,255,255,.16)}
+nav button{color:rgba(255,255,255,.74)}
+nav button:hover{background:rgba(255,255,255,.09);color:#fff}
+nav button.on,nav button.on:hover{background:rgba(255,255,255,.18);border-color:transparent;color:#fff;font-weight:700}
+.top{background:color-mix(in srgb,var(--bg) 88%,transparent);border-bottom:1px solid var(--ln)}
+.top b{color:var(--ac)}
+.card{background:var(--sf);border:1px solid var(--ln);box-shadow:0 1px 2px rgba(26,31,54,.04),0 8px 24px rgba(26,31,54,.05)}
+.card:has(.days){border-left:4px solid var(--ac)}
+.card>h2:first-child{border-bottom:1px solid var(--ln)}
+.btn{background:var(--btn);color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--btn) 30%,transparent)}
+.btn.sec{background:var(--sf2);color:var(--ink);border:1px solid var(--ln);box-shadow:none}
+.btn.sec:hover{border-color:var(--ac);color:var(--ac)}
+.btn.no{background:var(--ers);color:var(--er);box-shadow:none}
+.btn.ok{background:var(--oks);color:var(--ok);box-shadow:none}
+input,select{background:var(--sf2);color:var(--ink);border:1px solid var(--ln)}
+input:hover,select:hover{border-color:color-mix(in srgb,var(--ac) 55%,var(--ln))}
+input:focus-visible,select:focus-visible{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+.chip{background:var(--sf2);border:1px solid var(--ln);color:var(--mu)}
+.chip:hover{border-color:var(--ac)}
+.chip.on{background:var(--acs);border-color:var(--ac);color:var(--ac)}
+.chip.tr{background:var(--acs);border-color:transparent;color:var(--ac);font-weight:600}
+.mtab{background:var(--sf2);border:2px solid var(--ln);color:var(--ink)}
+.mtab:hover{border-color:var(--ac)}
+.mtab.on{background:var(--acs);border-color:var(--ac);color:var(--ac)}
+.tag.cr{background:var(--acs);color:var(--ac)}
+.dayh td{background:var(--acs)!important;color:var(--ink)}
+th{color:var(--mu)}
+tr:hover td{background:var(--sf2)}
+.stat{background:var(--sf2);border:1px solid var(--ln)}
+.stat b{color:var(--ac)}
+.step.next{border-color:var(--ac);box-shadow:0 0 0 3px var(--acs)}
+.ycard:hover{border-color:var(--ac)}
+.hrt{background:var(--acs);color:var(--ac)}
+.day.ov{background:var(--acs);border-color:var(--ac);color:var(--ac)}
+#toast{background:var(--ink);color:var(--bg)}
+</style></head><body>
+<header><div class="brand"><div class="logo">🗓️</div><div><h1>ZeeQue Parents Training Scheduler</h1><div class="sub">Plan, approve and publish school training schedules</div></div></div><nav id="nav"></nav></header>
+<div class="top"><div id="crumb"></div><div class="usr">HQ ADMIN<small>HQ Super Admin</small></div></div><main id="app"></main><div id="toast" role="status"></div>
+<script>
+const D=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],SUBJ=['P1','P2','P3','P4','P5','P6','P7'];
+const pd=s=>new Date(s+'T12:00:00'),p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const ad=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x},mon=d=>ad(d,-((d.getDay()+6)%7));
+const fmt=s=>{const d=pd(s);return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()},diff=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
+const wk=s=>iso(mon(pd(s))),today=iso(new Date());
+const sc=(id,name,route,days,last)=>({id,name,route,days,interval:30,last,cls:['LZQ','MZQ','UZQ'],ses:[{s:'09:00',e:'12:30',c:['LZQ','MZQ']},{s:'13:30',e:'16:00',c:['UZQ']}]});
+const NM="Zahra Park ZeeQue Preschool Koduvally|MEMS ZeeQue Preschool Karanthur|ZeeQue Preschool Poonoor|MPS ZeeQue Preschool Koyilandy|MPS ZeeQue Preschool Balussery|MIS ZeeQue Preschool Eranhipaalam|Markazu Swahaba ZeeQue Preschool Calicut|CM City Kids ZeeQue Preschool Nallalam|Hidaya ZeeQue Preschool Palazhi|Thwaiba ZeeQue Preschool Valliyad|Swahaba Kids Zone ZeeQue Preschool Kaithapoyil|Guidance ZeeQue Preschool Thiruvambady|Apex ZeeQue Preschool Varam|Markaz ZeeQue Preschool Puthur Panoor|MDI ZeeQue Preschool Kallidukk|Ainul Huda ZeeQue Preschool Keezhmadam|Zahra Garden ZeeQue Preschool Saidarpalli|Al Furqan ZeeQue Preschool Wandoor|KEMS ZeeQue Preschool Manjeri|Irshad ZeeQue Preschool Panthavoor|Vadee Marwa ZeeQue Preschool Ayiroor|Badrul Huda ZeeQue Preschool Varanakkara|Nice ZeeQue Preschool Chelembra|MET ZeeQue Preschool Tirur|Madar ZeeQue Preschool Vadanappally|Zahra Garden ZeeQue Preschool Chengalayi|Salama Park ZeeQue Preschool Venkitang|Markazul Irshadiyya ZeeQue Preschool Palliparamba|Manshau ZeeQue Preschool Mattool|Mujammau ZeeQue Preschool Thrikaripur|MPS ZeeQue Preschool Ar Nagar|Al Huda ZeeQue Preschool Kadampuzha|Naqshabandhi Garden ZeeQue Preschool Tanur|Makhdoomiyya Garden ZeeQue Preschool Vailathur|Ma'din Knowledge Garden ZeeQue Preschool South Punnayur|ZeeQue Preschool Kayamkulam|MDI ZeeQue Preschool Karulai|Muhammed Irfan ZeeQue Preschool Mannar|Algebra Global ZeeQue Preschool Koppam|Irshadiyya ZeeQue Preschool Kolathur|Izzathul Islam ZeeQue Preschool Moonniyur|Thajul Ulama ZeeQue Preschool Chiramanangad|Markaz ZeeQue Preschool Kaikamba|Safara ZeeQue Preschool Kooriyad|Zahra ZeeQue Preschool Thuravoor|Mueeniya ZeeQue Preschool Kakkur|Majlis ZeeQue Preschool Uliyil|Al Qadisia ZeeQue Preschool Kavalkatte|Majlis Edupark ZeeQue Preschool Mudipu|Mayyalaviyya ZeeQue Preschool Mahe",RS=[6,6,6,6,6,5,5,5,5],rt=i=>{let r=0;while(i>=RS[r]){i-=RS[r];r++}return 'Route '+(r+1)};
+let S=NM.split('|').map((n,i)=>sc(i+1,n,rt(i),[1,2,3,4,5,6],null));
+let T=['Usman Saqafi','Sadik','Shafeeque KY','Yousf Ali Saqafi','Shafeeque','Ansar Saqafi','Habeeb Saqafi','Iliyas Abdulla'].map((name,i)=>({id:i+1,name,subjects:SUBJ.slice(),gap:100,rts:[],avd:[]}));
+let sched={entries:[],appr:[]},tab='year',ed=null,pf='',pt='',cf=iso(ad(mon(new Date()),7)),ct=iso(ad(mon(new Date()),34)),cs='P1',cr=null,warns=[],uid=1;
+let H=[],ARC=[];try{const x=JSON.parse(localStorage.getItem('ptm4'));if(x){S=x.S;T=x.T;sched=x.sched;uid=x.uid||1;H=x.H||[];ARC=x.ARC||[]}}catch(e){}
+T.forEach(t=>{t.rts=t.rts||[];delete t.av;t.avd=t.avd||[];t.pt=t.pt||'session';t.amt=+t.amt||0;if(t.gap==45)t.gap=100});
+T.forEach(t=>{t.subjects=t.subjects.filter(s=>SUBJ.includes(s));if(!t.subjects.length)t.subjects=SUBJ.slice()});if(sched.entries.some(e=>!SUBJ.includes(e.subject)))sched={entries:[],appr:[]};
+const save=()=>{if(ed!=null||edT!=null)return;try{localStorage.setItem('ptm4',JSON.stringify({S,T,sched,uid,H,ARC}))}catch(e){}};
+const routes=()=>[...new Set(S.map(s=>s.route))].sort();
+const tn=id=>(T.find(t=>t.id==id)||{}).name,sn=id=>(S.find(s=>s.id==id)||{}).name;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3800)}
+/* rules */
+function viol(e,date,tid,skip,E){
+ const s=S.find(x=>x.id==e.school),t=T.find(x=>x.id==tid),o=E.filter(x=>x.id!=skip),o2=o.filter(x=>!(x.school==e.school&&x.vid&&x.vid==e.vid)),dw=pd(date).getDay();
+ if(!s.days.includes(dw))return s.name+' does not train on '+D[dw];
+ if(t.rts&&t.rts.length&&!t.rts.includes(e.route))return t.name+' is not set up for '+e.route;
+ if(t.avd&&t.avd.length&&!t.avd.includes(dw))return t.name+' is not available on '+D[dw]+'s';
+ if(H.some(x=>x.school==e.school&&x.trainer==tid&&!(x.date==e.date&&x.trainer==e.trainer)&&Math.abs(diff(date,x.date))<t.gap))return t.name+' visited '+s.name+' on '+fmt(H.filter(x=>x.school==e.school&&x.trainer==tid).map(x=>x.date).sort().pop())+'. Revisit is allowed only after '+t.gap+' days';
+ if(o.some(x=>x.trainer==tid&&x.date==date))return t.name+' already has a school on '+fmt(date);
+ if(s.last&&diff(date,s.last)<s.interval)return s.name+' was trained on '+fmt(s.last)+'; next training is allowed after '+s.interval+' days';
+ if(o2.some(x=>x.school==e.school&&Math.abs(diff(date,x.date))<s.interval))return s.name+' needs '+s.interval+' days between trainings';
+ if(o2.some(x=>x.school==e.school&&x.trainer==tid&&Math.abs(diff(date,x.date))<t.gap))return t.name+' needs '+t.gap+' days before revisiting '+s.name;
+ const w=wk(date);
+ if(o.some(x=>x.route==e.route&&wk(x.date)==w&&x.trainer!=tid))return e.route+' already has another trainer that week';
+ 
+ return null}
+function generate2(){
+ const E=[];warns=[];let vc=1;const sel=routes().filter(r=>cr==null||cr.includes(r)),days=[];
+ for(let d=pd(cf);iso(d)<=ct;d=ad(d,1))if(d.getDay())days.push(iso(d));
+ const cur={};T.forEach(t=>cur[t.id]=0);
+ const place=(t,r,c0,E0)=>{const plan=[],miss=[];let c=c0;
+  for(const s of S.filter(x=>x.route==r)){const per=Math.max(1,s.ses.length),tot=s.total||per,K=Math.ceil(tot/per),vid='v'+(vc++);let ok=false;
+   for(let i=c;i+K<=days.length&&!ok;i++){const got=[];
+    for(let k=0;k<K;k++){if(k&&diff(days[i+k],days[i+k-1])>2)break;
+     const e={id:0,vid,part:k+1,parts:K,school:s.id,route:r,subject:cs,sessions:Math.min(per,tot-k*per),date:days[i+k],trainer:t.id};
+     if(viol(e,e.date,t.id,null,E0.concat(plan,got)))break;got.push(e)}
+    if(got.length==K){plan.push(...got);c=i+K;ok=true}}
+   if(!ok)miss.push(s.name)}
+  return{plan,miss,end:c}};
+ for(let cy=0;cy<8;cy++){let any=false;
+  for(const r of sel){let best=null;
+   for(const t of T.filter(t=>t.subjects.includes(cs)&&(!t.rts||!t.rts.length||t.rts.includes(r)))){const p=place(t,r,cur[t.id],E);
+    if(p.plan.length&&(!best||p.plan.length>best.p.plan.length||(p.plan.length==best.p.plan.length&&p.end<best.p.end)))best={t,p}}
+   if(best){best.p.plan.forEach(e=>{e.id=uid++;E.push(e)});cur[best.t.id]=best.p.end;any=true;if(cy==0)best.p.miss.forEach(m=>warns.push(m+' could not be fitted before '+fmt(ct)))}
+   else if(cy==0)warns.push(r+': '+(T.some(t=>t.subjects.includes(cs))?'no free dates in the chosen period':'no trainer has subject '+cs))}
+  if(!any)break}
+ E.sort((a,b)=>a.date.localeCompare(b.date));if(sched.pub)ARC.push(...sched.entries);sched={entries:E,appr:mkAppr(E)};pf=cf;pt=ct;save()}
+const ls=(r,E)=>Math.min(...S.filter(s=>s.route==r).map(s=>{const d=[s.last,...E.filter(e=>e.school==s.id).map(e=>e.date)].filter(Boolean).sort().pop();return d?+pd(d):0}));
+function generate(){
+ const E=[];warns=[];let w=mon(pd(cf)),n=0;const sel=routes().filter(r=>cr==null||cr.includes(r));
+ while(iso(w)<=ct){const used=new Set();
+  for(const r of sel.slice().sort((a,b)=>ls(a,E)-ls(b,E))){const ss=S.filter(s=>s.route==r);let best=null;
+   for(const t of T.filter(t=>t.subjects.includes(cs)&&!used.has(t.id))){const plan=[];
+    for(const s of ss){const per=Math.max(1,s.ses.length),tot=s.total||per,K=Math.ceil(tot/per),vid='v'+uid+'_'+s.id+'_'+iso(w),got=[];for(let d=0;d<6&&got.length<K;d++){const date=iso(ad(w,d));if(date<cf||date>ct){got.length=0;continue}
+     const k=got.length,e={id:uid+n+plan.length+k,vid,part:k+1,parts:K,school:s.id,route:r,subject:cs,sessions:Math.min(per,tot-k*per),date,trainer:t.id};
+     if(!viol(e,date,t.id,null,E.concat(plan,got)))got.push(e);else got.length=0}if(got.length==K)plan.push(...got)}
+    const load=E.filter(x=>x.trainer==t.id).length;
+    if(plan.length&&(!best||plan.length>best.p.length||(plan.length==best.p.length&&load<best.l)))best={t,p:plan,l:load}}
+   if(best){best.p.forEach(e=>E.push(e));n+=best.p.length;used.add(best.t.id);
+    ss.filter(s=>!best.p.some(e=>e.school==s.id)).forEach(s=>warns.push(s.name+' not placed in week of '+fmt(iso(w))+' (interval or availability)'))}
+   else warns.push(r+': no trainer available in week of '+fmt(iso(w)))}
+  w=ad(w,7)}
+ uid+=n+5;E.sort((a,b)=>a.date.localeCompare(b.date));if(sched.pub)ARC.push(...sched.entries);sched={entries:E,appr:mkAppr(E)};pf=cf;pt=ct;save()}
+function mkAppr(E){const ids=[...new Set(E.map(e=>e.trainer))];
+ return E.length?[...ids.map(i=>({k:'t'+i,label:'Trainer approval: '+tn(i),st:'Pending'})),{k:'ao',label:'AO approval',st:'Pending'},{k:'fin',label:'Final approval',st:'Pending'}]:[]}
+const published=()=>!!(sched.appr.length&&sched.pub&&sched.appr.every(a=>a.st=='Approved'));
+const overall=()=>published()?'Published':sched.appr.some(a=>a.st=='Rejected')?'Rejected':'Pending';
+function changed(){if(!published()){sched.appr=mkAppr(sched.entries);sched.fw={};sched.pub=null}save();render()}
+/* views */
+const tabs=[['dash','📊 Dashboard'],['sch','🏫 Schools'],['tr','🧑‍🏫 Trainers'],['new','➕ Create schedule'],['app','✅ Approval'],['rep','📈 Reports']];
+function nav(){const all=[['year','❤️ PEP years']].concat(tabs);document.getElementById('nav').innerHTML='<div class="grp">Training Management</div><div class="sub-nav">'+all.map(t=>`<button class="${tab==t[0]?'on':''}" data-act="tab" data-v="${t[0]}">${t[1]}</button>`).join('')+'</div>';document.getElementById('crumb').innerHTML='Dashboard › Training › <b>PEP</b> › '+all.find(t=>t[0]==tab)[1].replace(/^\S+\s/,'')}
+function years(){const y=[['2027-28','CREATED','cr','01 Jun 2027 – 31 Mar 2028','Upcoming PEP training year'],['2026-27','ACTIVE','Approved','01 Jun 2026 – 31 Mar 2027','Current PEP training year']];
+ return `<h2>Parent Training (PEP)</h2><div class="yrs">${y.map(a=>`<button class="ycard" data-act="tab" data-v="dash"><div class="top2"><div class="hrt">♡</div><span class="tag ${a[2]}">${a[1]}</span></div><b>${a[0]}</b><div class="mu" style="margin:6px 0">📅 ${a[3]}</div><div class="mu">${a[4]}</div></button>`).join('')}</div><p class="mu">Select a year to open its dashboard and schedules.</p>`}
+let bak=null,edT=null,bakT=null;
+function cancelT(){if(edT!=null&&bakT){const i=T.findIndex(x=>x.id==edT);if(i>=0)T[i]=JSON.parse(bakT)}edT=null;bakT=null}
+function rtAv(t,e){const R=routes();t.rts=t.rts||[];t.avd=t.avd||[];
+ return `<td>${e?R.map(r=>`<span class="chip${t.rts.includes(r)?' on':''}" data-act="trt" data-id="${t.id}" data-v="${r}">${r}</span>`).join(''):t.rts.length?t.rts.map(r=>`<span class="chip on" style="cursor:default">${r}</span>`).join(''):'<span class="mu">All routes</span>'}</td><td>${e?[1,2,3,4,5,6].map(d=>`<span class="chip${t.avd.includes(d)?' on':''}" data-act="avd" data-id="${t.id}" data-v="${d}">${D[d]}</span>`).join(''):t.avd.length?t.avd.map(d=>`<span class="chip on" style="cursor:default">${D[d]}</span>`).join(''):'<span class="mu">Any day</span>'}</td>`}
+const payTx=t=>t.pt=='salary'?'Salary staff'+(t.amt?' · '+inr(t.amt)+' / month':''):'Per session'+(t.amt?' · '+inr(t.amt)+' / session':'');
+const payEd=t=>`<select data-t="T" data-id="${t.id}" data-k="pt"><option value="session"${t.pt!='salary'?' selected':''}>Per session</option><option value="salary"${t.pt=='salary'?' selected':''}>Salary staff</option></select><div class="mu" style="margin-top:6px">${t.pt=='salary'?'Monthly salary (₹)':'Charge per session (₹)'}</div><input type="number" min="0" value="${t.amt||0}" data-t="T" data-id="${t.id}" data-k="amt" style="width:110px">`;
+function trainers2(){return `<div class="card sc"><h2>Trainer settings</h2><table><tr><th>Trainer</th><th>Subjects</th><th>Routes</th><th>Available days</th><th>Revisit a school after (days)</th><th>Pay</th><th></th></tr>`+T.map(t=>{const e=edT==t.id;return `<tr><td>${t.name}</td><td>${e?SUBJ.map(s=>`<span class="chip${t.subjects.includes(s)?' on':''}" data-act="sub" data-id="${t.id}" data-v="${s}">${s}</span>`).join(''):t.subjects.map(s=>`<span class="chip on" style="cursor:default">${s}</span>`).join('')||'<span class="mu">none</span>'}</td>${rtAv(t,e)}<td>${e?`<input type="number" min="1" value="${t.gap}" data-t="T" data-id="${t.id}" data-k="gap">`:t.gap}</td><td>${e?payEd(t):payTx(t)}</td><td>${e?`<button class="btn" data-act="savet">Save</button> <button class="btn no" data-act="cancelt">Cancel</button>`:`<button class="btn sec" data-act="editt" data-id="${t.id}">Edit</button>`}</td></tr>`}).join('')+`</table></div>`}
+function cancelEd(){if(ed!=null&&bak){const o=JSON.parse(bak),i=S.findIndex(x=>x.id==ed);if(i>=0)S[i]=o}ed=null;bak=null}
+function schView(x){return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${x.name}</h2><div><span class="tag Approved">${x.route}</span> <button class="btn sec" data-act="edit" data-id="${x.id}">Edit</button></div></div><div class="mu" style="margin-top:8px">Training days: ${x.days.map(d=>D[d]).join(', ')||'none'} | Next training after ${x.interval} days | Total sessions needed: ${x.total||x.ses.length}</div><div class="mu">Classes: ${x.cls.join(', ')||'none'}</div>${x.ses.map((q,i)=>`<div style="margin-top:4px">Session ${i+1}: ${q.s} to ${q.e} <span class="mu">(${q.c.join(', ')||'no classes'})</span></div>`).join('')}</div>`}
+function schools2(){return '<h2>School settings</h2><p class="mu">Each school has 2 sessions a day: morning until noon, and one after lunch. Set them under each school.</p>'+S.map(x=>ed!=x.id?schView(x):`<div class="card" style="border-color:var(--ac)"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">${x.name}</h2><select data-t="S" data-id="${x.id}" data-k="route">${routes().concat(['Route '+(routes().length+1)]).map(r=>`<option${r==x.route?' selected':''}>${r}</option>`).join('')}</select></div>
+ <div class="row"><label>Training days<div>${[1,2,3,4,5,6].map(d=>`<span class="chip${x.days.includes(d)?' on':''}" data-act="day" data-id="${x.id}" data-v="${d}">${D[d]}</span>`).join('')}</div></label><label>Next training after (days)<input type="number" min="1" value="${x.interval}" data-t="S" data-id="${x.id}" data-k="interval"></label><label>Total sessions needed<input type="number" min="1" value="${x.total||x.ses.length}" data-t="S" data-id="${x.id}" data-k="total"></label><span class="mu" style="align-self:center;max-width:210px">${x.ses.length} sessions a day, so ${Math.ceil((x.total||x.ses.length)/Math.max(1,x.ses.length))} training day(s) per visit</span><label>Last training<input type="date" value="${x.last||''}" data-t="S" data-id="${x.id}" data-k="last"></label></div>
+ <div class="sess"><h3>Classes &amp; divisions (${x.cls.length})</h3><div>${x.cls.map(c=>`<span class="chip on" data-act="rmcl" data-id="${x.id}" data-v="${c}" title="Click to remove">${c} ×</span>`).join('')||'<span class="mu">None yet</span>'}</div><div class="row" style="margin-top:8px"><label>Class<select id="cn${x.id}">${['LZQ','MZQ','UZQ','All classes'].map(c=>`<option>${c}</option>`).join('')}</select></label><label>Division(s)<input id="cd${x.id}" placeholder="A or A, B, C" style="width:130px"></label><button class="btn sec" data-act="addcl" data-id="${x.id}">Add division</button></div></div>
+ <div class="sess"><h3>Sessions per day (${x.ses.length})</h3>${x.ses.map((q,i)=>`<div class="row" style="margin-bottom:8px"><b style="width:84px;align-self:center">Session ${i+1}<br><span class="mu">${i==0?'Morning':i==1?'Afternoon':''}</span></b><label>Start<input type="time" value="${q.s}" data-t="Q" data-id="${x.id}" data-i="${i}" data-k="s"></label><label>End<input type="time" value="${q.e}" data-t="Q" data-id="${x.id}" data-i="${i}" data-k="e"></label><div style="flex-basis:100%"><span class="mu">Classes and divisions in this session (tap to select)</span>${['LZQ','MZQ','UZQ'].map(g=>{const L=x.cls.filter(c=>c.slice(0,3)==g);return L.length?`<div style="margin:4px 0"><b style="display:inline-block;width:52px">${g}</b>${L.map(c=>`<span class="chip${q.c.includes(c)?' on':''}" data-act="cl" data-id="${x.id}" data-i="${i}" data-v="${c}">${c==g?'All':c.slice(4)}</span>`).join('')}</div>`:''}).join('')||'<span class="mu">Add classes above first</span>'}</div><button class="btn no" data-act="delq" data-id="${x.id}" data-v="${i}">Remove</button></div>`).join('')}<button class="btn sec" data-act="addq" data-id="${x.id}">Add session</button> <button class="btn sec" data-act="copyall" data-id="${x.id}">Copy classes and sessions to all schools</button><div style="height:14px"></div><button class="btn" data-act="savesch" data-id="${x.id}">Save</button> <button class="btn no" data-act="cancel">Cancel</button></div></div>`).join('')}
+function guide(){const E=sched.entries.length>0,P=published(),st=[['Set up schools','Days, sessions, intervals and routes','sch',true],['Set up trainers','Subjects and revisit gaps','tr',true],['Create schedule','Pick dates, subject and routes','new',E],['Review and approve','Preview, then trainer, AO and final approval','app',P]],nx=st.findIndex(s=>!s[3]);
+ return `<div class="card"><h2>Getting started</h2><div class="steps">${st.map((s,i)=>`<div class="step${s[3]?' done':''}${i==nx?' next':''}"><div class="n">${s[3]?'✓':i+1}</div><b>${s[0]}</b><span>${s[1]}</span><button class="btn${i==nx?'':' sec'}" data-act="tab" data-v="${s[2]}">${i<2?'Review':'Open'}</button></div>`).join('')}</div></div>`}
+function dash(){const E=sched.entries,done=E.filter(e=>e.date<today).length,ses=E.reduce((a,e)=>a+e.sessions,0),pa=sched.appr.filter(a=>a.st=='Pending').length;
+ const st=[['Total schools',S.length],['Total trainers',T.length],['Total sessions',ses],['Scheduled trainings',E.length],['Completed',done],['Pending trainings',E.length-done],['Pending approvals',pa]];
+ const rep=(title,keys,f)=>`<div class="card sc"><h2>${title}</h2><table><tr>${keys.map(k=>`<th>${k}</th>`).join('')}</tr>${f()}</table></div>`;
+ return guide()+`<div class="card"><div class="grid">${st.map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}</div></div>`+
+ 
+ rep('Route-wise report',['Route','Schools','Trainings','Trainers'],()=>routes().map(r=>{const x=E.filter(e=>e.route==r);return `<tr><td>${r}</td><td>${S.filter(s=>s.route==r).length}</td><td>${x.length}</td><td>${[...new Set(x.map(e=>tn(e.trainer)))].join(', ')||'-'}</td></tr>`}).join(''))+
+ rep('Trainer-wise report',['Trainer','Trainings','Sessions','Schools'],()=>T.map(t=>{const x=E.filter(e=>e.trainer==t.id);return `<tr><td>${t.name}</td><td>${x.length}</td><td>${x.reduce((a,e)=>a+e.sessions,0)}</td><td>${x.map(e=>sn(e.school)).join(', ')||'-'}</td></tr>`}).join(''))+
+ rep('School-wise report',['School','Route','Last training','Next scheduled'],()=>S.map(s=>{const x=E.filter(e=>e.school==s.id);return `<tr><td>${s.name}</td><td>${s.route}</td><td>${s.last?fmt(s.last):'-'}</td><td>${x.map(e=>fmt(e.date)).join(', ')||'-'}</td></tr>`}).join(''))}
+function schools(){const s=S.find(x=>x.id==ed);
+ return `<div class="card sc"><h2>School settings</h2><table><tr><th>School</th><th>Route</th><th>Training days</th><th>Next training after (days)</th><th>Last training</th><th>Sessions</th></tr>`+
+ S.map(x=>`<tr><td>${x.name}</td><td><select data-t="S" data-id="${x.id}" data-k="route">${routes().concat(['Route '+(routes().length+1)]).map(r=>`<option${r==x.route?' selected':''}>${r}</option>`).join('')}</select></td>
+ <td>${[1,2,3,4,5,6].map(d=>`<span class="chip${x.days.includes(d)?' on':''}" data-act="day" data-id="${x.id}" data-v="${d}">${D[d]}</span>`).join('')}</td>
+ <td><input type="number" min="1" value="${x.interval}" data-t="S" data-id="${x.id}" data-k="interval"></td>
+ <td><input type="date" value="${x.last||''}" data-t="S" data-id="${x.id}" data-k="last"></td>
+ <td><button class="btn sec" data-act="ed" data-v="${x.id}">${x.ses.length} per day</button></td></tr>`).join('')+`</table></div>`+
+ (s?`<div class="card"><h2>${s.name}: sessions per day</h2>${s.ses.map((q,i)=>`<div class="row" style="margin-bottom:8px"><label>Start<input type="time" value="${q.s}" data-t="Q" data-id="${s.id}" data-i="${i}" data-k="s"></label><label>End<input type="time" value="${q.e}" data-t="Q" data-id="${s.id}" data-i="${i}" data-k="e"></label><label>Classes<input value="${q.c}" data-t="Q" data-id="${s.id}" data-i="${i}" data-k="c"></label><button class="btn no" data-act="delq" data-id="${s.id}" data-v="${i}">Remove</button></div>`).join('')}<button class="btn" data-act="addq" data-id="${s.id}">Add session</button></div>`:'')}
+function trainers(){return `<div class="card sc"><h2>Trainer settings</h2><table><tr><th>Trainer</th><th>Subjects</th><th>Revisit a school after (days)</th></tr>`+
+ T.map(t=>`<tr><td>${t.name}</td><td>${SUBJ.map(s=>`<span class="chip${t.subjects.includes(s)?' on':''}" data-act="sub" data-id="${t.id}" data-v="${s}">${s}</span>`).join('')}</td><td><input type="number" min="1" value="${t.gap}" data-t="T" data-id="${t.id}" data-k="gap"></td></tr>`).join('')+`</table></div>`}
+function createForm(){const R=routes();if(!cr)cr=R.slice();
+ return `<div class="card"><h2>Create training schedule</h2><div class="row"><label>From date<input type="date" id="cf" value="${cf}"></label><label>To date<input type="date" id="ct" value="${ct}"></label>
+ <label>Subject<select id="cs">${SUBJ.map(s=>`<option${s==cs?' selected':''}>${s}</option>`).join('')}</select></label></div>
+ <h3>Routes</h3>${R.map(r=>`<span class="chip${cr.includes(r)?' on':''}" data-act="route" data-v="${r}">${r}</span>`).join('')}
+ <p class="mu">Trainer-നെ സിസ്റ്റം തനിയെ തിരഞ്ഞെടുക്കും. Trainers are picked automatically from the subject, route schools, school intervals and trainer revisit gaps. One trainer completes a whole route before taking the next one.</p>
+ <button class="btn" data-act="gen">Generate schedule</button> <button class="btn sec" data-act="closeform">Cancel</button>${warns.map(w=>`<div class="w">${w}</div>`).join('')}</div>`}
+function create(){const E=sched.entries.length,P=published(),dl=dAsk=='all';
+ return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0;border:0;padding:0">Training schedule</h2><p class="mu" style="margin:4px 0 0">${E?E+' trainings in the current schedule'+(P?' (published)':''):'No schedule created yet.'}</p></div><div class="row" style="gap:8px;align-items:center">${showForm?'<button class="btn sec" data-act="closeform">Close</button>':'<button class="btn" data-act="addsch">➕ Add schedule</button>'}${E?(dl?'<span class="mu">Delete all '+E+' trainings?</span><button class="btn no" data-act="delall">Yes, delete</button><button class="btn sec" data-act="delask" data-v="">No</button>':'<button class="btn no" data-act="delask" data-v="all">🗑 Delete schedule</button>'):''}</div></div></div>`+(showForm?createForm():warns.length?`<div class="card">${warns.map(w=>`<div class="w">${w}</div>`).join('')}</div>`:'')+(ALL().length?months():'')}
+function preview(){const E=sched.entries.filter(e=>!e.status&&e.date>=today&&(mSel=='*'||e.date.slice(0,7)==mSel)&&fm(e)),ws=[...new Set(E.map(e=>wk(e.date)))].sort(),st=overall(),lock=false;
+ let h='';
+ if(E.length){const g={};E.forEach(e=>{const k=e.route+'|'+e.trainer;(g[k]=g[k]||[]).push(e)});h+=`<div class="card"><h2>Trainer for each route</h2><div class="sc"><table><tr><th>Route</th><th>Trainer</th><th>Schools</th><th>From</th><th>To</th></tr>${Object.values(g).sort((a,b)=>a[0].date.localeCompare(b[0].date)).map(a=>`<tr><td>${a[0].route}</td><td>${tn(a[0].trainer)}</td><td>${new Set(a.map(e=>e.school)).size}</td><td>${fmt(a[0].date)}</td><td>${fmt(a[a.length-1].date)}</td></tr>`).join('')}</table></div></div>`}
+ h+=addForm(lock);
+ if(!ws.length)return h+'<div class="card">No trainings in this period.</div>';
+ ws.forEach((w,i)=>{const r=E.filter(e=>wk(e.date)==w);
+  h+=`<div class="card"><h2>Week ${i+1}: ${fmt(w)} to ${fmt(iso(ad(pd(w),5)))}</h2><div class="days">${[0,1,2,3,4,5].map(d=>`<span class="day" data-date="${iso(ad(pd(w),d))}">${D[(d+1)%7]} ${fmt(iso(ad(pd(w),d))).slice(0,5)}</span>`).join('')}</div>
+  <div class="sc"><table><tr><th>Trainer</th><th>School</th><th>Route</th><th>Subject</th><th>Sessions</th><th>Move to</th><th>Trainer</th><th></th><th>Mark</th></tr>`+
+  [0,1,2,3,4,5].map(dn=>{const dx=iso(ad(pd(w),dn)),q=r.filter(e=>e.date==dx);return `<tr class="dayh"><td colspan="9">${D[(dn+1)%7]} ${fmt(dx)} <span class="mu">· ${q.length?q.length+' training'+(q.length>1?'s':'')+', '+q.reduce((a,e)=>a+e.sessions,0)+' sessions':'no trainings'}</span></td></tr>`+q.map(e=>`<tr data-id="${e.id}" draggable="${!lock&&!!ER[e.id]}"><td><span class="chip tr" data-tr="${e.id}" draggable="${!lock&&!!ER[e.id]}">${tn(e.trainer)}</span></td><td>${sn(e.school)}</td><td>${e.route}</td><td>${e.subject}</td><td>${e.sessions}${e.parts>1?` <span class="mu">(day ${e.part} of ${e.parts})</span>`:''}</td><td>${!ER[e.id]?D[pd(e.date).getDay()]+' '+fmt(e.date).slice(0,5):`<select data-mv="${e.id}" ${lock?'disabled':''}>${[0,1,2,3,4,5].map(d=>{const x=iso(ad(pd(w),d));return `<option value="${x}"${x==((PE[e.id]||{}).date||e.date)?' selected':''}>${D[(d+1)%7]} ${fmt(x).slice(0,5)}</option>`}).join('')}</select>`}</td><td>${!ER[e.id]?tn(e.trainer):`<select data-tc="${e.id}" ${lock?'disabled':''}>${T.filter(t=>t.subjects.includes(e.subject)||t.id==e.trainer).map(t=>`<option value="${t.id}"${t.id==((PE[e.id]||{}).trainer||e.trainer)?' selected':''}>${t.name}</option>`).join('')}</select>`}</td><td style="white-space:nowrap">${ER[e.id]?`<button class="btn" data-act="saverow" data-id="${e.id}" ${PE[e.id]&&!lock?'':'disabled'}>Save</button> <button class="btn sec" data-act="backrow" data-id="${e.id}">Back</button>`:`<button class="btn sec" data-act="editrow" data-id="${e.id}" ${lock?'disabled':''}>Edit</button>`} <button class="btn no" data-act="rm" data-id="${e.id}" ${lock?'disabled':''}>${dAsk=='r'+e.id?'Sure? Delete':'Delete'}</button></td><td style="white-space:nowrap">${cAsk==e.id?`<input id="cr${e.id}" placeholder="Reason" style="width:150px"> <button class="btn no" data-act="mcan" data-id="${e.id}">Confirm</button> <button class="btn sec" data-act="cnc">Back</button>`:`<button class="btn no" data-act="cask" data-id="${e.id}">Cancel</button>`}</td></tr>`).join('')}).join('')+`</table></div></div>`});
+ return h}
+function addForm(lock){if(lock)return '';return `<div class="card"><h2>Add a training</h2><div class="row"><label>School<select id="at_s">${S.map(x=>`<option value="${x.id}">${x.name}</option>`).join('')}</select></label><label>Date<input type="date" id="at_d" value="${pf||cf}"></label><label>Subject<select id="at_j">${SUBJ.map(x=>`<option${x==cs?' selected':''}>${x}</option>`).join('')}</select></label><label>Trainer<select id="at_t">${T.map(t=>`<option value="${t.id}">${t.name}</option>`).join('')}</select></label><button class="btn" data-act="addtr">Add training</button></div></div>`}
+let mSel='',mf='sch',showForm=false,dAsk='',FO='',PE={},ER={},cAsk=0,FL={s:[],t:[],j:[],r:[],f:'',e:''};
+function months(){const A=ALL().sort((a,b)=>a.date.localeCompare(b.date));if(!A.length)return '';
+ const ms=uq(A.map(e=>e.date.slice(0,7)));if(mSel!='*'&&!ms.includes(mSel))mSel=ms.includes(today.slice(0,7))?today.slice(0,7):ms[0];
+ const nm=m=>m=='*'?'all months':new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleString('en-IN',{month:'long',year:'numeric'}),inM=A.filter(e=>(mSel=='*'||e.date.slice(0,7)==mSel)&&fm(e)),
+ F={sch:['Scheduled',inM.filter(e=>!e.status&&e.date>=today)],today:['Today',A.filter(e=>e.date==today&&fm(e))],all:['All',inM],done:['Completed',inM.filter(dn0)],cancel:['Cancelled',inM.filter(e=>e.status=='cancel')]};
+ if(!F[mf])mf='sch';const list=F[mf][1],
+ row=e=>{const st=!e.status&&e.date==today?'Today':stt(e);return `<tr><td>${D[pd(e.date).getDay()]} ${fmt(e.date)}</td><td><span class="chip tr" style="cursor:default">${tn(e.trainer)}</span></td><td>${sn(e.school)}</td><td>${e.route}</td><td>${e.subject}</td><td><span class="tag ${st=='Today'?'Published':stc(st)}">${st}</span></td><td>${e.reason?`<div class="mu">${e.reason.replace(/</g,'&lt;')}</div>`:'-'}</td></tr>`},
+ empty={today:'No trainings today ('+fmt(today)+').',sch:'No scheduled trainings left in '+nm(mSel)+'.',all:'No trainings in '+nm(mSel)+'.',done:'No completed trainings in '+nm(mSel)+' yet.',cancel:'No cancelled trainings in '+nm(mSel)+'.'}[mf];
+ return `<div class="card"><h2>Month-wise training status</h2>
+ <div class="row" style="gap:8px;margin-bottom:10px"><span class="chip${mSel=='*'?' on':''}" data-act="msel" data-v="*">All months</span>${ms.map(m=>{const q=A.filter(e=>e.date.slice(0,7)==m),d=q.filter(e=>e.status||e.date<today).length;return `<span class="chip${m==mSel?' on':''}" data-act="msel" data-v="${m}">${nm(m)} <span class="mu">${d}/${q.length}${d==q.length?' ✓':''}</span></span>`}).join('')}</div>
+ <div class="mtabs">${Object.keys(F).map(k=>`<div class="mtab${k==mf?' on':''}" role="tab" tabindex="0" data-act="mfl" data-v="${k}">${F[k][0]} <span class="mu">${F[k][1].length}</span></div>`).join('')}</div></div>${filterBar()}${mf=='sch'?(sched.entries.length?preview():`<div class="card"><p class="mu">${empty}</p></div>`):`<div class="card"><div class="sc">${list.length?`<table><tr><th>Date</th><th>Trainer</th><th>School</th><th>Route</th><th>Subject</th><th>Status</th><th>Reason</th></tr>${list.map(row).join('')}</table>`:`<p class="mu">${empty}</p>`}</div></div>`}`}
+function fm(e){return (!FL.s.length||FL.s.includes(String(e.school)))&&(!FL.t.length||FL.t.includes(String(e.trainer)))&&(!FL.j.length||FL.j.includes(e.subject))&&(!FL.r.length||FL.r.includes(e.route))&&(!FL.f||e.date>=FL.f)&&(!FL.e||e.date<=FL.e)}
+function filterBar(){const o=(k,arr,all)=>{const sel=FL[k],ls=arr.filter(x=>sel.includes(String(x[0]))),lab=!ls.length?all:ls.length==1?ls[0][1]:ls.length+' selected';return `<div class="msd"><button type="button" class="msb" data-act="flo" data-v="${k}"><span>${lab}</span><span>▾</span></button>${FO==k?`<div class="msl">${arr.map(x=>`<label><input type="checkbox" data-flc="${k}" value="${x[0]}"${sel.includes(String(x[0]))?' checked':''}> ${x[1]}</label>`).join('')}</div>`:''}</div>`};
+ return `<div class="card"><div class="row"><div class="fld">School${o('s',S.map(x=>[x.id,x.name]),'All schools')}</div><div class="fld">Trainer${o('t',T.map(x=>[x.id,x.name]),'All trainers')}</div><div class="fld">Subject${o('j',SUBJ.map(x=>[x,x]),'All subjects')}</div><div class="fld">Route${o('r',routes().map(x=>[x,x]),'All routes')}</div><label>From date<input type="date" data-fl="f" value="${FL.f}"></label><label>To date<input type="date" data-fl="e" value="${FL.e}"></label>${Object.values(FL).some(v=>v.length)?'<button class="btn sec" data-act="clrfl">Clear filters</button>':''}</div></div>`}
+function approval(){if(!sched.appr.length)return '<div class="card">Generate a schedule first.</div>';
+ const fw=sched.fw=sched.fw||{},A=sched.appr,tr=A.filter(a=>a.k[0]=='t'),ao=A.find(a=>a.k=='ao'),fin=A.find(a=>a.k=='fin'),trOk=tr.every(a=>a.st=='Approved'),P=published();
+ const box=a=>{const i=A.indexOf(a);return `<div class="card" style="margin:0 0 10px"><div class="row" style="justify-content:space-between"><b>${a.label}</b><span class="tag ${a.st}">${a.st}</span></div>${a.time?`<div class="mu">${a.st} on ${a.time}${a.rem?'. Remarks: '+a.rem:''}</div>`:''}${a.st!='Approved'&&!P?`<div class="row" style="margin-top:8px"><input id="rem${i}" placeholder="Remarks (needed to reject)"><button class="btn ok" data-act="ap" data-v="${i}">Approve</button><button class="btn no" data-act="rj" data-v="${i}">Reject</button></div>`:''}</div>`};
+ const step=(t,done,btn)=>`<div class="row" style="justify-content:space-between;align-items:center;margin:18px 0 10px"><h3 style="margin:0">${t}</h3>${done?`<span class="tag Approved">${done}</span>`:btn}</div>`;
+ let h=`<div class="card"><h2>Approval workflow <span class="tag ${overall()}">${overall()}</span></h2><p class="mu">Forward to trainers, then to the AO, then final approval, then publish. If anyone rejects, fix the schedule in Create schedule and start again.</p>`;
+ h+=step('1. Trainers',fw.tr&&'Forwarded '+fw.tr,`<button class="btn" data-act="fw" data-v="tr">Forward to trainers</button>`);
+ if(fw.tr){h+=tr.map(box).join('')+step('2. AO',fw.ao&&'Forwarded '+fw.ao,trOk?`<button class="btn" data-act="fw" data-v="ao">Forward to AO</button>`:'<span class="mu">Waiting for every trainer to approve</span>');
+  if(fw.ao){h+=box(ao);if(ao.st=='Approved'){h+=step('3. Final approval','',' ')+box(fin);if(fin.st=='Approved')h+=step('4. Publish',sched.pub,`<button class="btn" data-act="fw" data-v="pub">Publish schedule</button>`)}}}
+ return h+(P?'<div class="w" style="background:var(--oks);color:var(--ok)">Published. This is now the official training schedule.</div>':'')+`</div>`}
+let RFL={s:[],t:[],j:[],f:'',e:''};
+let MR={m:'',t:''};
+const inr=n=>'₹'+(+n||0).toLocaleString('en-IN');
+function mrMonths(){return uq(ALL().map(e=>e.date.slice(0,7))).sort()}
+function mrData(){const ms=mrMonths();if(!ms.includes(MR.m))MR.m=ms.includes(today.slice(0,7))?today.slice(0,7):(ms[0]||'');
+ const A=ALL().filter(e=>e.date.slice(0,7)==MR.m),rows=(MR.t?T.filter(t=>t.id==+MR.t):T).map(t=>{const q=A.filter(e=>e.trainer==t.id&&e.status!='cancel'),d=q.filter(dn0),ss=d.reduce((a,e)=>a+e.sessions,0);return{t,d,ss,up:q.filter(e=>!dn0(e)).reduce((a,e)=>a+e.sessions,0),c:A.filter(e=>e.trainer==t.id&&e.status=='cancel').length,amt:t.pt=='salary'?(+t.amt||0):ss*(+t.amt||0)}});
+ return{rows,A}}
+function mrList(){return ALL().filter(e=>e.trainer==+MR.t&&e.date.slice(0,7)==MR.m).sort((a,b)=>a.date.localeCompare(b.date)||a.school-b.school)}
+const mrAmt=(e,t)=>t.pt=='salary'?'-':(e.status!='cancel'&&dn0(e)?inr(e.sessions*(+t.amt||0)):'-');
+function mwr(){if(!ALL().length)return '';const ms=mrMonths(),D0=mrData(),mn=m=>new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleString('en-IN',{month:'long',year:'numeric'}),tot=D0.rows.reduce((a,r)=>({ss:a.ss+r.ss,amt:a.amt+r.amt}),{ss:0,amt:0}),sel=MR.t?T.find(t=>t.id==+MR.t):null;
+ let h=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0;border:0;padding:0">Trainer monthly work &amp; payment report</h2><button class="btn sec" data-act="dlm">Download CSV</button></div><div class="row" style="margin-top:12px"><label>Month<select data-mr="m">${ms.map(m=>`<option value="${m}"${m==MR.m?' selected':''}>${mn(m)}</option>`).join('')}</select></label><label>Trainer<select data-mr="t"><option value="">All trainers</option>${T.map(t=>`<option value="${t.id}"${String(t.id)==String(MR.t)?' selected':''}>${t.name}</option>`).join('')}</select></label></div><p class="mu" style="margin:10px 0 0">Amount is worked out from completed sessions only. Per-session trainers: sessions × rate. Salary staff: fixed monthly salary. Set each trainer's pay type and rate under Trainers.</p><div class="sc" style="margin-top:12px"><table><tr><th>Trainer</th><th>Pay type</th><th>Rate / salary</th><th>Trainings done</th><th>Sessions done</th><th>Upcoming sessions</th><th>Cancelled</th><th>Amount</th></tr>${D0.rows.map(r=>`<tr><td>${r.t.name}</td><td>${r.t.pt=='salary'?'Salary staff':'Per session'}</td><td>${r.t.amt?inr(r.t.amt)+(r.t.pt=='salary'?' / month':' / session'):'<span class="mu">not set</span>'}</td><td>${r.d.length}</td><td>${r.ss}</td><td>${r.up}</td><td>${r.c}</td><td><b>${inr(r.amt)}</b></td></tr>`).join('')}<tr class="dayh"><td colspan="4">Total</td><td>${tot.ss}</td><td colspan="2"></td><td>${inr(tot.amt)}</td></tr></table></div>`;
+ if(sel){const L=mrList();h+=`<h3>Work details: ${sel.name}, ${mn(MR.m)}</h3><div class="sc"><table><tr><th>Date</th><th>Day</th><th>School</th><th>Route</th><th>Subject</th><th>Sessions</th><th>Status</th><th>Amount</th></tr>${L.map(e=>`<tr><td>${fmt(e.date)}</td><td>${D[pd(e.date).getDay()]}</td><td>${sn(e.school)}</td><td>${e.route}</td><td>${e.subject}</td><td>${e.sessions}</td><td><span class="tag ${stc(stt(e))}">${stt(e)}</span></td><td>${mrAmt(e,sel)}</td></tr>`).join('')||'<tr><td colspan="8" class="mu">No trainings this month.</td></tr>'}</table></div>`}
+ return h+'</div>'}
+function dlm(){const D0=mrData(),q=c=>'"'+String(c).replace(/"/g,'""')+'"',ln=a=>a.map(q).join(','),sel=MR.t?T.find(t=>t.id==+MR.t):null,tot=D0.rows.reduce((a,r)=>({ss:a.ss+r.ss,amt:a.amt+r.amt}),{ss:0,amt:0}),o=[ln(['Month',MR.m]),ln(['Trainer','Pay type','Rate / salary','Trainings done','Sessions done','Upcoming sessions','Cancelled','Amount (INR)'])].concat(D0.rows.map(r=>ln([r.t.name,r.t.pt=='salary'?'Salary staff':'Per session',r.t.amt||0,r.d.length,r.ss,r.up,r.c,r.amt])));
+ o.push(ln(['Total','','','',tot.ss,'','',tot.amt]));
+ if(sel){o.push('');o.push(ln(['Work details: '+sel.name]));o.push(ln(['Date','Day','School','Route','Subject','Sessions','Status','Amount (INR)']));mrList().forEach(e=>o.push(ln([fmt(e.date),D[pd(e.date).getDay()],sn(e.school),e.route,e.subject,e.sessions,stt(e),sel.pt=='salary'||e.status=='cancel'||!dn0(e)?'':e.sessions*(+sel.amt||0)])))}
+ saveCsv('ZeeQue_trainer_monthly_'+(sel?sel.name.replace(/\s+/g,'_')+'_':'')+MR.m+'.csv',o.join('\n'))}
+const rm=e=>(!RFL.s.length||RFL.s.includes(String(e.school)))&&(!RFL.t.length||RFL.t.includes(String(e.trainer)))&&(!RFL.j.length||RFL.j.includes(e.subject))&&(!RFL.f||e.date>=RFL.f)&&(!RFL.e||e.date<=RFL.e),SF=()=>S.filter(x=>!RFL.s.length||RFL.s.includes(String(x.id))),TF=()=>T.filter(t=>!RFL.t.length||RFL.t.includes(String(t.id)));
+function rfBar(){const o=(k,arr,all)=>{const sel=RFL[k],ls=arr.filter(x=>sel.includes(String(x[0]))),lab=!ls.length?all:ls.length==1?ls[0][1]:ls.length+' selected',K='R'+k;return `<div class="msd"><button type="button" class="msb" data-act="flo" data-v="${K}"><span>${lab}</span><span>▾</span></button>${FO==K?`<div class="msl">${arr.map(x=>`<label><input type="checkbox" data-rfc="${k}" value="${x[0]}"${sel.includes(String(x[0]))?' checked':''}> ${x[1]}</label>`).join('')}</div>`:''}</div>`};
+ return `<div class="row" style="margin-top:16px"><div class="fld">Trainer${o('t',T.map(x=>[x.id,x.name]),'All trainers')}</div><div class="fld">School${o('s',S.map(x=>[x.id,x.name]),'All schools')}</div><label>From date<input type="date" data-rf="f" value="${RFL.f}"></label><label>To date<input type="date" data-rf="e" value="${RFL.e}"></label><div class="fld">Subject${o('j',SUBJ.map(x=>[x,x]),'All subjects')}</div>${Object.values(RFL).some(v=>v.length)?'<button class="btn sec" data-act="clrrf">Clear filters</button>':''}</div>`}
+let rpf='',rpt='';
+const ALL=()=>ARC.concat(sched.entries),dn0=e=>e.status=='done'||(!e.status&&e.date<today),stt=e=>e.status=='cancel'?'Cancelled':dn0(e)?'Completed':'Upcoming',stc=c=>c=='Completed'?'Approved':c=='Cancelled'?'Rejected':'Pending',uq=a=>[...new Set(a)];
+function rows(k){const A=ALL().filter(rm),E=A.filter(e=>e.status!='cancel'),dn=dn0;
+ if(k=='school')return [['School','Route','Trainings','Completed','Cancelled','Not yet done','Subjects','Last training']].concat(SF().map(x=>{const q=E.filter(e=>e.school==x.id);return [x.name,x.route,q.length,q.filter(dn).length,A.filter(e=>e.school==x.id&&e.status=='cancel').length,q.filter(e=>!dn(e)).length,uq(q.map(e=>e.subject)).sort().join(' '),q.length?fmt(q[q.length-1].date):'-']}));
+ if(k=='trainer')return [['Trainer','Trainings','Sessions','Completed','Cancelled','Not yet done','Schools covered','Subjects']].concat(TF().map(t=>{const q=E.filter(e=>e.trainer==t.id);return [t.name,q.length,q.reduce((a,e)=>a+e.sessions,0),q.filter(dn).length,A.filter(e=>e.trainer==t.id&&e.status=='cancel').length,q.filter(e=>!dn(e)).length,uq(q.map(e=>e.school)).length,uq(q.map(e=>e.subject)).sort().join(' ')]}));
+ if(k=='subject')return [['Subject','Schools covered','Schools remaining','Remaining schools']].concat(SUBJ.filter(j=>!RFL.j.length||RFL.j.includes(j)).map(j=>{const c=uq(E.filter(e=>e.subject==j).map(e=>e.school)),r=SF().filter(x=>!c.includes(x.id));return [j,c.length+' of '+SF().length,r.length,r.map(x=>x.name).join('; ')||'-']}));
+ return [['Date','Day','Trainer','School','Route','Subject','Sessions','Status','Cancel reason']].concat(A.map(e=>[fmt(e.date),D[pd(e.date).getDay()],tn(e.trainer),sn(e.school),e.route,e.subject,e.sessions,stt(e),e.reason||'']))}
+async function saveCsv(name,csv){try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:name,data:'\ufeff'+csv});toast('File saved');return}}catch(e){if(e&&e.code=='declined')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+const RT={date:'Date-wise: who was where',school:'School-wise',trainer:'Trainer-wise',subject:'Subject-wise: covered and remaining'};
+function dl(k){const ks=k=='all'?['date','school','trainer','subject']:[k],csv=ks.map(x=>(k=='all'?RT[x]+'\n':'')+rows(x).map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n')).join('\n\n');saveCsv('ZeeQue_PEP_'+k+'_report_'+today+'.csv',csv)}
+function report(){const A=ALL().filter(rm),E=A.filter(e=>e.status!='cancel');if(!ALL().length)return '<div class="card"><h2>Reports</h2><p class="mu">Generate a schedule first. Reports are built from it.</p></div>';
+ const done=E.filter(dn0).length,can=A.length-E.length;
+ return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0;border:0;padding:0">Reports</h2><div><button class="btn" data-act="dl" data-v="all">Download all (CSV)</button> <button class="btn sec" data-act="pr">Print / save as PDF</button></div></div>${rfBar()}<div class="grid" style="margin-top:16px"><div class="stat"><b>${E.length}</b><span>Trainings scheduled</span></div><div class="stat"><b>${done}</b><span>Completed</span></div><div class="stat"><b>${can}</b><span>Cancelled</span></div><div class="stat"><b>${uq(E.map(e=>e.school)).length} of ${SF().length}</b><span>Schools covered</span></div></div></div>`+
+ mwr()+['date','school','trainer','subject'].map(k=>{const R=rows(k);return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0;border:0;padding:0">${RT[k]}</h2><button class="btn sec" data-act="dl" data-v="${k}">Download CSV</button></div>${''}<div class="sc" style="margin-top:12px"><table><tr>${R[0].map(c=>`<th>${c}</th>`).join('')}</tr>${R.slice(1).map(r=>`<tr>${r.map((c,i)=>`<td>${['Completed','Cancelled','To confirm','Upcoming'].includes(c)?`<span class="tag ${stc(c)}">${c}</span>`:c}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="9" class="mu">Nothing in this range.</td></tr>'}</table></div></div>`}).join('')}
+let _lt;function render(){const y=window.scrollY;nav();const v={year:years,dash,sch:schools2,tr:trainers2,new:create,pre:preview,app:approval,mon:months,rep:report}[tab]();document.getElementById('app').innerHTML=v;if(_lt===tab)window.scrollTo(0,y);_lt=tab}
+/* events */
+document.addEventListener('click',e=>{if(FO&&!e.target.closest('.msd')){FO='';document.querySelectorAll('.msl').forEach(x=>x.remove())}const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v,id=+b.dataset.id,fx=(arr,x)=>arr.includes(x)?arr.filter(y=>y!=x):arr.concat([x]);
+ if(a!='rm'&&a!='delask'&&a!='delall')dAsk='';
+ if(a!='cask'&&a!='mcan')cAsk=0;
+ if(a=='tab'){cancelEd();cancelT();tab=v;showForm=false}
+ else if(a=='addsch')showForm=true;
+ else if(a=='closeform')showForm=false;
+ else if(a=='delask')dAsk=v;
+ else if(a=='clrfl'){FL={s:[],t:[],j:[],r:[],f:'',e:''};FO=''}
+ else if(a=='flo')FO=FO==v?'':v;
+ else if(a=='clrrf'){RFL={s:[],t:[],j:[],f:'',e:''};FO=''}
+ else if(a=='saverow'){const E=sched.entries,x=E.find(z=>z.id==id),p=PE[id];if(!x||!p)return;const nd=p.date||x.date,nt=p.trainer||x.trainer,m=viol(x,nd,nt,id,E);if(m){toast(m);return}const hi=published()?H.findIndex(h=>h.school==x.school&&h.trainer==x.trainer&&h.date==x.date):-1;x.date=nd;x.trainer=nt;if(hi>=0)H[hi]={school:x.school,trainer:nt,date:nd,subject:x.subject};delete PE[id];delete ER[id];E.sort((a,b)=>a.date.localeCompare(b.date));changed();toast('Saved');return}
+ else if(a=='cask')cAsk=id;
+ else if(a=='cnc')cAsk=0;
+ else if(a=='editrow')ER[id]=true;
+ else if(a=='backrow'){delete ER[id];delete PE[id]}
+ else if(a=='delall'){dAsk='';if(sched.pub)sched.entries.forEach(x=>{const i=H.findIndex(h=>h.school==x.school&&h.trainer==x.trainer&&h.date==x.date);if(i>=0)H.splice(i,1)});sched={entries:[],appr:[]};pf='';pt='';warns=[];toast('Schedule deleted')}
+ else if(a=='day'){const s=S.find(x=>x.id==id);s.days=fx(s.days,+v).sort()}
+ else if(a=='sub'){const t=T.find(x=>x.id==id);t.subjects=fx(t.subjects,v)}
+ else if(a=='ed')ed=ed==+v?null:+v;
+ else if(a=='addcl'){const s=S.find(x=>x.id==id),n=document.getElementById('cn'+id).value,ds=document.getElementById('cd'+id).value.split(/[,\s]+/).map(z=>z.trim().toUpperCase()).filter(Boolean);
+  
+  (n=='All classes'?['LZQ','MZQ','UZQ']:[n]).forEach(n=>{if(ds.length){const nw=ds.map(d=>n+'-'+d);s.cls=s.cls.filter(c=>c!=n);s.ses.forEach(q=>{if(q.c.includes(n))q.c=q.c.filter(c=>c!=n).concat(nw)})};(ds.length?ds.map(d=>n+'-'+d):[n]).forEach(c=>{if(!s.cls.includes(c))s.cls.push(c)})});const o=c=>['LZQ','MZQ','UZQ'].indexOf(c.slice(0,3));s.cls.sort((a,b)=>o(a)-o(b)||a.localeCompare(b))}
+ else if(a=='rmcl'){const s=S.find(x=>x.id==id);s.cls=s.cls.filter(c=>c!=v);s.ses.forEach(q=>q.c=q.c.filter(c=>c!=v))}
+ else if(a=='cl'){const ses=S.find(x=>x.id==id).ses,q=ses[+b.dataset.i];if(q.c.includes(v))q.c=q.c.filter(c=>c!=v);else{ses.forEach(z=>z.c=z.c.filter(c=>c!=v));q.c.push(v)}}
+ else if(a=='mdone'||a=='mcan'||a=='mcanp'||a=='mundo'){const x=ALL().find(z=>z.id==id);if(!x)return;
+  const hi=()=>H.findIndex(h=>h.school==x.school&&h.trainer==x.trainer&&h.date==x.date);
+  if(a=='mdone')x.status='done';
+  else if(a=='mcan'||a=='mcanp'){const el=document.getElementById('cr'+id),r=(a=='mcanp'?(prompt('Reason for cancelling this training?')||''):el?el.value:'').trim();if(!r){toast('Write the reason for cancelling.');return}x.status='cancel';x.reason=r;x.cdate=today;cAsk=0;if(hi()>=0)H.splice(hi(),1)}
+  else{if(x.status=='cancel'&&published()&&hi()<0)H.push({school:x.school,trainer:x.trainer,date:x.date,subject:x.subject});delete x.status;delete x.reason;delete x.cdate}}
+ else if(a=='msel')mSel=v;
+ else if(a=='mfl')mf=v;
+ else if(a=='avd'){const t=T.find(x=>x.id==id);t.avd=fx(t.avd||[],+v).sort()}
+ else if(a=='trt'){const t=T.find(x=>x.id==id);t.rts=fx(t.rts||[],v)}
+ else if(a=='editt'){cancelT();edT=id;bakT=JSON.stringify(T.find(x=>x.id==id))}
+ else if(a=='cancelt')cancelT();
+ else if(a=='savet'){edT=null;bakT=null;toast('Saved')}
+ else if(a=='edit'){cancelEd();ed=id;bak=JSON.stringify(S.find(x=>x.id==id))}
+ else if(a=='cancel')cancelEd();
+ else if(a=='savesch'){ed=null;bak=null;toast('Saved')}
+ else if(a=='copyall'){const src=S.find(x=>x.id==id);S.forEach(z=>{if(z.id!=id){z.cls=src.cls.slice();z.total=src.total;z.ses=src.ses.map(q=>({...q,c:q.c.slice()}))}});ed=null;bak=null;toast('Saved and copied to all '+S.length+' schools')}
+ else if(a=='addq')S.find(x=>x.id==id).ses.push({s:'11:30',e:'12:30',c:[]});
+ else if(a=='delq')S.find(x=>x.id==id).ses.splice(+v,1);
+ else if(a=='route')cr=fx(cr,v);
+ else if(a=='gen'){cf=document.getElementById('cf').value;ct=document.getElementById('ct').value;cs=document.getElementById('cs').value;
+  if(!cf||!ct||cf>ct||!cr.length){toast('Choose a valid date range and at least one route.');return}
+  generate2();if(sched.entries.length)showForm=false;toast(sched.entries.length+' trainings scheduled')}
+ else if(a=='fw'){const n=new Date().toLocaleString('en-IN'),f=sched.fw=sched.fw||{};if(v=='tr')f.tr=n;else if(v=='ao'&&sched.appr.filter(x=>x.k[0]=='t').every(x=>x.st=='Approved'))f.ao=n;else if(v=='pub'&&sched.appr.every(x=>x.st=='Approved')){sched.pub=n;sched.entries.forEach(x=>H.push({school:x.school,trainer:x.trainer,date:x.date,subject:x.subject}));toast('Schedule published')}}
+ else if(a=='rm'){if(dAsk!='r'+id){dAsk='r'+id;render();return}dAsk='';const rx=sched.entries.find(x=>x.id==id);if(rx&&published()){const hi=H.findIndex(h=>h.school==rx.school&&h.trainer==rx.trainer&&h.date==rx.date);if(hi>=0)H.splice(hi,1)}sched.entries=sched.entries.filter(x=>x.id!=id);changed();return}
+ else if(a=='addtr'){const g=x=>document.getElementById(x).value,sc=S.find(x=>x.id==+g('at_s')),E=sched.entries,x={id:uid++,vid:'m'+uid,part:1,parts:1,school:sc.id,route:sc.route,subject:g('at_j'),sessions:Math.max(1,sc.ses.length),date:g('at_d'),trainer:+g('at_t')};
+  if(!x.date){toast('Choose a date.');return}const m=viol(x,x.date,x.trainer,null,E);if(m){toast(m);return}E.push(x);if(published())H.push({school:x.school,trainer:x.trainer,date:x.date,subject:x.subject});E.sort((a,b)=>a.date.localeCompare(b.date));changed();return}
+ else if(a=='dl'){dl(v);return}else if(a=='dlm'){dlm();return}else if(a=='pr'){window.print();return}
+ else if(a=='ap'||a=='rj'){const x=sched.appr[+v],r=document.getElementById('rem'+v).value.trim();
+  if(a=='rj'&&!r){toast('Add remarks to reject.');return}
+  x.st=a=='ap'?'Approved':'Rejected';x.rem=r;x.time=new Date().toLocaleString('en-IN')}
+ save();render()});
+document.addEventListener('change',e=>{const i=e.target,d=i.dataset;
+ if(d.mr){MR[d.mr]=i.value;render();return}
+ if(d.rfc){const k=d.rfc,sl=document.querySelector('.msl'),st=sl?sl.scrollTop:0;RFL[k]=i.checked?RFL[k].concat(i.value):RFL[k].filter(x=>x!=i.value);render();const n=document.querySelector('.msl');if(n)n.scrollTop=st;return}
+ if(d.rf){RFL[d.rf]=i.value;render();return}
+ if(d.flc){const k=d.flc,sl=document.querySelector('.msl'),st=sl?sl.scrollTop:0;FL[k]=i.checked?FL[k].concat(i.value):FL[k].filter(x=>x!=i.value);render();const n=document.querySelector('.msl');if(n)n.scrollTop=st;return}
+ if(d.fl){FL[d.fl]=i.value;render();return}
+ if(d.mv){PE[d.mv]=Object.assign(PE[d.mv]||{},{date:i.value});render();return}
+ if(d.tc){PE[d.tc]=Object.assign(PE[d.tc]||{},{trainer:+i.value});render();return}
+ if(i.id=='rf'||i.id=='rt'){rpf=document.getElementById('rf').value;rpt=document.getElementById('rt').value;render();return}
+ if(i.id=='pf'||i.id=='pt'){pf=document.getElementById('pf').value;pt=document.getElementById('pt').value;render();return}
+ if(!d.t)return;const id=+d.id;
+ if(d.t=='S'){const s=S.find(x=>x.id==id);s[d.k]=d.k=='interval'||d.k=='total'?Math.max(1,+i.value||1):i.value}
+ if(d.t=='T'){const tt=T.find(x=>x.id==id);if(d.k=='gap')tt.gap=Math.max(1,+i.value||1);else if(d.k=='amt')tt.amt=Math.max(0,+i.value||0);else if(d.k=='pt')tt.pt=i.value}
+ if(d.t=='Q')S.find(x=>x.id==id).ses[+d.i][d.k]=i.value;
+ save();render()});
+/* drag & drop */
+let drag=null;
+document.addEventListener('dragstart',e=>{if(overall()=='Published'){e.preventDefault();return}const c=e.target.closest('[data-tr]'),r=e.target.closest('tr[data-id]');
+ drag=c?{tr:+c.dataset.tr}:r?{row:+r.dataset.id}:null;if(drag)e.dataTransfer.setData('text/plain','x')});
+document.addEventListener('dragover',e=>{if(!drag)return;const t=e.target.closest('.day,tr[data-id]');if(t){e.preventDefault();document.querySelectorAll('.ov').forEach(x=>x.classList.remove('ov'));t.classList.add('ov')}});
+document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.ov').forEach(x=>x.classList.remove('ov'))});
+document.addEventListener('drop',e=>{if(!drag)return;e.preventDefault();const E=sched.entries,dy=e.target.closest('.day'),rw=e.target.closest('tr[data-id]');
+ if(drag.row&&dy){const x=E.find(z=>z.id==drag.row),m=viol(x,dy.dataset.date,x.trainer,x.id,E);if(m)toast(m);else{x.date=dy.dataset.date;E.sort((a,b)=>a.date.localeCompare(b.date));changed()}}
+ else if(drag.tr&&rw){const a=E.find(z=>z.id==drag.tr),b=E.find(z=>z.id==+rw.dataset.id);
+  if(a.route==b.route)toast('Both rows are on the same route. Drag a trainer onto a row of a different route to swap.');
+  else if(a.trainer==b.trainer)toast('Both routes already have the same trainer.');
+  else{const ta=a.trainer,tb=b.trainer,sim=E.map(z=>z.route==a.route?{...z,trainer:tb}:z.route==b.route?{...z,trainer:ta}:z);
+   const bad=sim.filter(z=>z.route==a.route||z.route==b.route).map(z=>!T.find(t=>t.id==z.trainer).subjects.includes(z.subject)?tn(z.trainer)+' does not teach '+z.subject:viol(z,z.date,z.trainer,z.id,sim)).find(Boolean);
+   if(bad)toast(bad);else{sched.entries=sim;changed();toast('Trainers swapped between the two routes.')}}}
+ drag=null;document.querySelectorAll('.ov').forEach(x=>x.classList.remove('ov'))});
+render();
+</script></body></html>

@@ -1,0 +1,6 @@
+{
+  "name": "ZeeQue Parents Training Scheduler",
+  "description": "Plan, approve, and publish ZeeQue PEP parent training schedules across schools, routes, and trainers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
