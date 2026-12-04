@@ -4,8 +4,7 @@ import {
   CalendarPlus,
   CheckSquare,
   LayoutDashboard,
-  School as SchoolIcon,
-  Users,
+  Settings,
   X,
 } from 'lucide-react';
 import type { TabId } from '../types/scheduler';
@@ -22,11 +21,10 @@ interface SidebarProps {
 const NAV_ITEMS: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'year', label: 'PEP Years', icon: CalendarDays },
   { id: 'dash', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'sch', label: 'Schools', icon: SchoolIcon },
-  { id: 'tr', label: 'Trainers', icon: Users },
   { id: 'new', label: 'Create Schedule', icon: CalendarPlus },
   { id: 'app', label: 'Approval', icon: CheckSquare },
   { id: 'rep', label: 'Reports', icon: BarChart3 },
+  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export function Sidebar({

@@ -9,9 +9,10 @@ interface SchoolsViewProps {
   schools: School[];
   onSaveSchool: (updated: School) => void;
   onCopyToAll: (source: School) => void;
+  embedded?: boolean;
 }
 
-export function SchoolsView({ schools, onSaveSchool, onCopyToAll }: SchoolsViewProps) {
+export function SchoolsView({ schools, onSaveSchool, onCopyToAll, embedded = false }: SchoolsViewProps) {
   const [search, setSearch] = useState('');
   const [routeFilter, setRouteFilter] = useState('');
   const [editing, setEditing] = useState<School | null>(null);
@@ -130,7 +131,11 @@ export function SchoolsView({ schools, onSaveSchool, onCopyToAll }: SchoolsViewP
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">School settings</h1>
+          {embedded ? (
+            <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">School settings</h2>
+          ) : (
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">School settings</h1>
+          )}
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Configure training weekdays, revisit intervals, classes, and morning/afternoon sessions per preschool.
           </p>

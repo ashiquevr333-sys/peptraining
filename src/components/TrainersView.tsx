@@ -9,9 +9,10 @@ interface TrainersViewProps {
   trainers: Trainer[];
   schools: School[];
   onSaveTrainer: (updated: Trainer) => void;
+  embedded?: boolean;
 }
 
-export function TrainersView({ trainers, schools, onSaveTrainer }: TrainersViewProps) {
+export function TrainersView({ trainers, schools, onSaveTrainer, embedded = false }: TrainersViewProps) {
   const [editing, setEditing] = useState<Trainer | null>(null);
   const routes = getUniqueRoutes(schools);
 
@@ -51,7 +52,11 @@ export function TrainersView({ trainers, schools, onSaveTrainer }: TrainersViewP
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Trainer settings</h1>
+        {embedded ? (
+          <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Trainer settings</h2>
+        ) : (
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Trainer settings</h1>
+        )}
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Manage subjects taught, route assignments, weekday availability, school revisit gaps, and compensation rates.
         </p>

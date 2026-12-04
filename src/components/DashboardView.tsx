@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Search } from 'lucide-react';
-import type { ScheduleState, School, TabId, Trainer } from '../types/scheduler';
+import type { ScheduleState, School, SettingsTabId, TabId, Trainer } from '../types/scheduler';
 import { formatDisplayDate } from '../utils/dates';
 import { getSchoolName, getTrainerName, getUniqueRoutes, isSchedulePublished } from '../utils/scheduler';
 
@@ -9,7 +9,7 @@ interface DashboardViewProps {
   trainers: Trainer[];
   sched: ScheduleState;
   today: string;
-  onNavigate: (tab: TabId) => void;
+  onNavigate: (tab: TabId, settingsSubTab?: SettingsTabId) => void;
 }
 
 export function DashboardView({ schools, trainers, sched, today, onNavigate }: DashboardViewProps) {
@@ -21,22 +21,35 @@ export function DashboardView({ schools, trainers, sched, today, onNavigate }: D
   const hasSchedule = entries.length > 0;
   const published = isSchedulePublished(sched);
 
-  const steps: { title: string; desc: string; tab: TabId; done: boolean; action: string }[] = [
+  const steps: {
+    key: string;
+    title: string;
+    desc: string;
+    tab: TabId;
+    subTab?: SettingsTabId;
+    done: boolean;
+    action: string;
+  }[] = [
     {
+      key: 'schools',
       title: 'Set up schools',
       desc: 'Days, sessions, intervals and routes',
-      tab: 'sch',
+      tab: 'settings',
+      subTab: 'schools',
       done: true,
       action: 'Review',
     },
     {
+      key: 'trainers',
       title: 'Set up trainers',
       desc: 'Subjects, routes and revisit gaps',
-      tab: 'tr',
+      tab: 'settings',
+      subTab: 'trainers',
       done: true,
       action: 'Review',
     },
     {
+      key: 'new',
       title: 'Create schedule',
       desc: 'Pick dates, subject and routes',
       tab: 'new',
@@ -44,6 +57,7 @@ export function DashboardView({ schools, trainers, sched, today, onNavigate }: D
       action: 'Open',
     },
     {
+      key: 'app',
       title: 'Review and approve',
       desc: 'Trainers, AO, final approval and publish',
       tab: 'app',
@@ -99,7 +113,7 @@ export function DashboardView({ schools, trainers, sched, today, onNavigate }: D
             const isNext = idx === nextStepIdx;
             return (
               <div
-                key={step.tab}
+                key={step.key}
                 className={`flex flex-col justify-between p-5 transition-colors ${
                   step.done
                     ? 'bg-emerald-50/35 dark:bg-emerald-950/15'
@@ -129,7 +143,7 @@ export function DashboardView({ schools, trainers, sched, today, onNavigate }: D
                 <div className="mt-4">
                   <button
                     type="button"
-                    onClick={() => onNavigate(step.tab)}
+                    onClick={() => onNavigate(step.tab, step.subTab)}
                     className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                       isNext
                         ? 'bg-indigo-600 text-white hover:bg-indigo-700'

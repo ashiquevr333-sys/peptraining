@@ -3,10 +3,9 @@ import { ApprovalView } from './components/ApprovalView';
 import { DashboardView } from './components/DashboardView';
 import { ReportsView } from './components/ReportsView';
 import { ScheduleView } from './components/ScheduleView';
-import { SchoolsView } from './components/SchoolsView';
+import { SettingsView } from './components/SettingsView';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
-import { TrainersView } from './components/TrainersView';
 import { YearsView } from './components/YearsView';
 import { getDefaultDateRange, loadPersistedState, savePersistedState } from './data/seed';
 import type {
@@ -14,6 +13,7 @@ import type {
   ScheduleEntry,
   ScheduleState,
   School,
+  SettingsTabId,
   SubjectCode,
   TabId,
   Trainer,
@@ -46,10 +46,18 @@ export default function App() {
     }
     return 'year';
   });
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId>('schools');
   const [selectedYear, setSelectedYear] = useState<string>('2026-27');
   const [warns, setWarns] = useState<string[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string>('');
+
+  const handleNavigate = useCallback((nextTab: TabId, nextSettingsTab?: SettingsTabId) => {
+    if (nextSettingsTab) {
+      setSettingsTab(nextSettingsTab);
+    }
+    setTab(nextTab);
+  }, []);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem('zq_theme') === 'dark';
@@ -459,6 +467,7 @@ export default function App() {
       <div className="lg:pl-64">
         <TopBar
           activeTab={tab}
+          settingsTab={tab === 'settings' ? settingsTab : undefined}
           selectedYear={selectedYear}
           darkMode={darkMode}
           onToggleTheme={() => setDarkMode((d) => !d)}
@@ -482,22 +491,18 @@ export default function App() {
               trainers={trainers}
               sched={sched}
               today={today}
-              onNavigate={setTab}
+              onNavigate={handleNavigate}
             />
           )}
 
-          {tab === 'sch' && (
-            <SchoolsView
+          {tab === 'settings' && (
+            <SettingsView
+              activeSubTab={settingsTab}
+              onSelectSubTab={setSettingsTab}
               schools={schools}
+              trainers={trainers}
               onSaveSchool={handleSaveSchool}
               onCopyToAll={handleCopySchoolToAll}
-            />
-          )}
-
-          {tab === 'tr' && (
-            <TrainersView
-              trainers={trainers}
-              schools={schools}
               onSaveTrainer={handleSaveTrainer}
             />
           )}

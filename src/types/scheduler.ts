@@ -78,7 +78,8 @@ export interface HistoryEntry {
   subject: SubjectCode;
 }
 
-export type TabId = 'year' | 'dash' | 'sch' | 'tr' | 'new' | 'app' | 'rep';
+export type TabId = 'year' | 'dash' | 'new' | 'app' | 'rep' | 'settings';
+export type SettingsTabId = 'schools' | 'trainers';
 export type MonthFilterTab = 'sch' | 'today' | 'all' | 'done' | 'cancel';
 export type ReportKind = 'date' | 'school' | 'trainer' | 'subject';
 
