@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Download, Printer } from 'lucide-react';
-import { SUBJECTS } from '../data/seed';
-import type { ReportFilters, ReportKind, ScheduleEntry, School, TabId, Trainer } from '../types/scheduler';
+import type { ReportFilters, ReportKind, ScheduleEntry, School, SubjectCode, TabId, Trainer } from '../types/scheduler';
 import { DAY_NAMES, formatDisplayDate, formatInr, formatMonthYear, parseIsoDate } from '../utils/dates';
 import {
   buildReportRows,
@@ -18,6 +17,7 @@ import { StatusBadge } from './StatusBadge';
 interface ReportsViewProps {
   schools: School[];
   trainers: Trainer[];
+  subjects: SubjectCode[];
   allEntries: ScheduleEntry[];
   today: string;
   onNavigate: (tab: TabId) => void;
@@ -46,7 +46,7 @@ function triggerCsvDownload(filename: string, csvBody: string, onDone: () => voi
   onDone();
 }
 
-export function ReportsView({ schools, trainers, allEntries, today, onNavigate, onToast }: ReportsViewProps) {
+export function ReportsView({ schools, trainers, subjects, allEntries, today, onNavigate, onToast }: ReportsViewProps) {
   const [filters, setFilters] = useState<ReportFilters>(EMPTY_REPORT_FILTERS);
   const months = [...new Set(allEntries.map((e) => e.date.slice(0, 7)))].sort();
   const [mrMonth, setMrMonth] = useState<string>(() => {
@@ -94,7 +94,7 @@ export function ReportsView({ schools, trainers, allEntries, today, onNavigate, 
     const kinds: ReportKind[] = kind === 'all' ? ['date', 'school', 'trainer', 'subject'] : [kind];
     const csv = kinds
       .map((k) => {
-        const table = buildReportRows(k, allEntries, schools, trainers, filters, today);
+        const table = buildReportRows(k, allEntries, schools, trainers, filters, today, subjects);
         return (kind === 'all' ? `${REPORT_TITLES[k]}\n` : '') + formatCsvRows(table);
       })
       .join('\n\n');
@@ -121,7 +121,7 @@ export function ReportsView({ schools, trainers, allEntries, today, onNavigate, 
     if (selectedTrainer) {
       rows.push([]);
       rows.push([`Work details: ${selectedTrainer.name}`]);
-      rows.push(['Date', 'Day', 'School', 'Route', 'Subject', 'Sessions', 'Status', 'Amount (INR)']);
+      rows.push(['Date', 'Day', 'School', 'Cluster Name', 'Subject', 'Sessions', 'Status', 'Amount (INR)']);
       trainerMonthDetails.forEach((e) => {
         const pay =
           selectedTrainer.pt === 'salary' || e.status === 'cancel' || !isEntryCompleted(e, today)
@@ -213,7 +213,7 @@ export function ReportsView({ schools, trainers, allEntries, today, onNavigate, 
           <MultiSelectDropdown
             label="Subject"
             allLabel="All subjects"
-            options={SUBJECTS.map((j) => ({ value: j, label: j }))}
+            options={subjects.map((j) => ({ value: j, label: j }))}
             selected={filters.j}
             onChange={(j) => setFilters((prev) => ({ ...prev, j }))}
           />
@@ -369,7 +369,7 @@ export function ReportsView({ schools, trainers, allEntries, today, onNavigate, 
                     <th className="py-2 pr-4">Date</th>
                     <th className="py-2 px-3">Day</th>
                     <th className="py-2 px-3">School</th>
-                    <th className="py-2 px-3">Route</th>
+                    <th className="py-2 px-3">Cluster Name</th>
                     <th className="py-2 px-3">Subject</th>
                     <th className="py-2 px-3 text-right">Sessions</th>
                     <th className="py-2 px-3">Status</th>
@@ -415,7 +415,7 @@ export function ReportsView({ schools, trainers, allEntries, today, onNavigate, 
 
       {/* 4 Breakdown Reports */}
       {(['date', 'school', 'trainer', 'subject'] as ReportKind[]).map((kind) => {
-        const table = buildReportRows(kind, allEntries, schools, trainers, filters, today);
+        const table = buildReportRows(kind, allEntries, schools, trainers, filters, today, subjects);
         const headers = table[0];
         const bodyRows = table.slice(1);
         return (

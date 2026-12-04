@@ -1,7 +1,8 @@
 import type { HistoryEntry, PepYear, ScheduleEntry, ScheduleState, School, SubjectCode, Trainer } from '../types/scheduler';
 import { addDays, getMonday, toIsoDate } from '../utils/dates';
 
-export const SUBJECTS: SubjectCode[] = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+export const DEFAULT_SUBJECTS: SubjectCode[] = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
+export const SUBJECTS: SubjectCode[] = DEFAULT_SUBJECTS;
 export const CLASS_GROUPS = ['LZQ', 'MZQ', 'UZQ'] as const;
 
 export const PEP_YEARS: PepYear[] = [
@@ -21,76 +22,106 @@ export const PEP_YEARS: PepYear[] = [
   },
 ];
 
-const SCHOOL_NAMES = [
-  'Zahra Park ZeeQue Preschool Koduvally',
-  'MEMS ZeeQue Preschool Karanthur',
-  'ZeeQue Preschool Poonoor',
-  'MPS ZeeQue Preschool Koyilandy',
-  'MPS ZeeQue Preschool Balussery',
-  'MIS ZeeQue Preschool Eranhipaalam',
-  'Markazu Swahaba ZeeQue Preschool Calicut',
-  'CM City Kids ZeeQue Preschool Nallalam',
-  'Hidaya ZeeQue Preschool Palazhi',
-  'Thwaiba ZeeQue Preschool Valliyad',
-  'Swahaba Kids Zone ZeeQue Preschool Kaithapoyil',
-  'Guidance ZeeQue Preschool Thiruvambady',
-  'Apex ZeeQue Preschool Varam',
-  'Markaz ZeeQue Preschool Puthur Panoor',
-  'MDI ZeeQue Preschool Kallidukk',
-  'Ainul Huda ZeeQue Preschool Keezhmadam',
-  'Zahra Garden ZeeQue Preschool Saidarpalli',
-  'Al Furqan ZeeQue Preschool Wandoor',
-  'KEMS ZeeQue Preschool Manjeri',
-  'Irshad ZeeQue Preschool Panthavoor',
-  'Vadee Marwa ZeeQue Preschool Ayiroor',
-  'Badrul Huda ZeeQue Preschool Varanakkara',
-  'Nice ZeeQue Preschool Chelembra',
-  'MET ZeeQue Preschool Tirur',
-  'Madar ZeeQue Preschool Vadanappally',
-  'Zahra Garden ZeeQue Preschool Chengalayi',
-  'Salama Park ZeeQue Preschool Venkitang',
-  'Markazul Irshadiyya ZeeQue Preschool Palliparamba',
-  'Manshau ZeeQue Preschool Mattool',
-  'Mujammau ZeeQue Preschool Thrikaripur',
-  'MPS ZeeQue Preschool Ar Nagar',
-  'Al Huda ZeeQue Preschool Kadampuzha',
-  'Naqshabandhi Garden ZeeQue Preschool Tanur',
-  'Makhdoomiyya Garden ZeeQue Preschool Vailathur',
-  "Ma'din Knowledge Garden ZeeQue Preschool South Punnayur",
-  'ZeeQue Preschool Kayamkulam',
-  'MDI ZeeQue Preschool Karulai',
-  'Muhammed Irfan ZeeQue Preschool Mannar',
-  'Algebra Global ZeeQue Preschool Koppam',
-  'Irshadiyya ZeeQue Preschool Kolathur',
-  'Izzathul Islam ZeeQue Preschool Moonniyur',
-  'Thajul Ulama ZeeQue Preschool Chiramanangad',
-  'Markaz ZeeQue Preschool Kaikamba',
-  'Safara ZeeQue Preschool Kooriyad',
-  'Zahra ZeeQue Preschool Thuravoor',
-  'Mueeniya ZeeQue Preschool Kakkur',
-  'Majlis ZeeQue Preschool Uliyil',
-  'Al Qadisia ZeeQue Preschool Kavalkatte',
-  'Majlis Edupark ZeeQue Preschool Mudipu',
-  'Mayyalaviyya ZeeQue Preschool Mahe',
+export const DEFAULT_CLUSTERS: string[] = [
+  'Thiruvananthapuram',
+  'Kollam - City & east',
+  'Kollam - North (Karunagappally)',
+  'Alappuzha - South & east',
+  'Alappuzha - North',
+  'Ernakulam - Kochi city (Fort Kochi, Nettoor)',
+  'Ernakulam - Muvattupuzha',
+  'Ernakulam - Aluva side (Mouloodpura, Vidakuzha)',
+  'Thrissur - South coast',
+  'Thrissur - Chavakkad side',
+  'Thrissur - North (Wadakkanchery side)',
+  'Palakkad - South',
+  'Palakkad - North-west (Pattambi side)',
+  'Palakkad - North (Mannarkkad)',
+  'Malappuram - Ponnani-Edappal side',
+  'Malappuram - Tirur side',
+  'Malappuram - Tirurangadi-Vengara side',
+  'Malappuram - Kondotty-Chelembra side',
+  'Malappuram - Manjeri-Nilambur side',
+  'Kozhikode - City',
+  'Kozhikode - East (Koduvally)',
+  'Kozhikode - North',
+  'Wayanad',
+  'Kannur - Thalassery side',
+  'Kannur - Valapattanam side',
+  'Kasaragod - South',
+  'Kasaragod - North',
+  'Dakshina Kannada - South (Ullal)',
+  'Dakshina Kannada - Mangalore north',
+  'Dakshina Kannada - East (Puttur-Kadaba side)',
+  'Udupi',
+  'Kodagu',
+  'Shimoga',
+  'Vijayanagara',
+  'Nilgiris',
+  'Lakshadweep',
+  'Andaman & Nicobar',
+  'Oman - Salalah',
 ];
 
-const ROUTE_SIZES = [6, 6, 6, 6, 6, 5, 5, 5, 5];
-
-function routeForIndex(idx: number): string {
-  let i = idx;
-  let r = 0;
-  while (i >= ROUTE_SIZES[r] && r < ROUTE_SIZES.length - 1) {
-    i -= ROUTE_SIZES[r];
-    r++;
-  }
-  return `Route ${r + 1}`;
-}
+const DEFAULT_SCHOOL_SEEDS: { name: string; cluster: string }[] = [
+  { name: 'Zahra Park ZeeQue Preschool Koduvally', cluster: 'Kozhikode - East (Koduvally)' },
+  { name: 'MEMS ZeeQue Preschool Karanthur', cluster: 'Kozhikode - City' },
+  { name: 'ZeeQue Preschool Poonoor', cluster: 'Kozhikode - East (Koduvally)' },
+  { name: 'MPS ZeeQue Preschool Koyilandy', cluster: 'Kozhikode - North' },
+  { name: 'MPS ZeeQue Preschool Balussery', cluster: 'Kozhikode - North' },
+  { name: 'MIS ZeeQue Preschool Eranhipaalam', cluster: 'Kozhikode - City' },
+  { name: 'Markazu Swahaba ZeeQue Preschool Calicut', cluster: 'Kozhikode - City' },
+  { name: 'CM City Kids ZeeQue Preschool Nallalam', cluster: 'Kozhikode - City' },
+  { name: 'Hidaya ZeeQue Preschool Palazhi', cluster: 'Kozhikode - City' },
+  { name: 'Thwaiba ZeeQue Preschool Valliyad', cluster: 'Kozhikode - North' },
+  { name: 'Swahaba Kids Zone ZeeQue Preschool Kaithapoyil', cluster: 'Kozhikode - East (Koduvally)' },
+  { name: 'Guidance ZeeQue Preschool Thiruvambady', cluster: 'Kozhikode - East (Koduvally)' },
+  { name: 'Apex ZeeQue Preschool Varam', cluster: 'Kannur - Valapattanam side' },
+  { name: 'Markaz ZeeQue Preschool Puthur Panoor', cluster: 'Kannur - Thalassery side' },
+  { name: 'MDI ZeeQue Preschool Kallidukk', cluster: 'Dakshina Kannada - East (Puttur-Kadaba side)' },
+  { name: 'Ainul Huda ZeeQue Preschool Keezhmadam', cluster: 'Ernakulam - Aluva side (Mouloodpura, Vidakuzha)' },
+  { name: 'Zahra Garden ZeeQue Preschool Saidarpalli', cluster: 'Kannur - Thalassery side' },
+  { name: 'Al Furqan ZeeQue Preschool Wandoor', cluster: 'Malappuram - Manjeri-Nilambur side' },
+  { name: 'KEMS ZeeQue Preschool Manjeri', cluster: 'Malappuram - Manjeri-Nilambur side' },
+  { name: 'Irshad ZeeQue Preschool Panthavoor', cluster: 'Malappuram - Ponnani-Edappal side' },
+  { name: 'Vadee Marwa ZeeQue Preschool Ayiroor', cluster: 'Malappuram - Ponnani-Edappal side' },
+  { name: 'Badrul Huda ZeeQue Preschool Varanakkara', cluster: 'Malappuram - Tirurangadi-Vengara side' },
+  { name: 'Nice ZeeQue Preschool Chelembra', cluster: 'Malappuram - Kondotty-Chelembra side' },
+  { name: 'MET ZeeQue Preschool Tirur', cluster: 'Malappuram - Tirur side' },
+  { name: 'Madar ZeeQue Preschool Vadanappally', cluster: 'Thrissur - Chavakkad side' },
+  { name: 'Zahra Garden ZeeQue Preschool Chengalayi', cluster: 'Kannur - Valapattanam side' },
+  { name: 'Salama Park ZeeQue Preschool Venkitang', cluster: 'Thrissur - Chavakkad side' },
+  { name: 'Markazul Irshadiyya ZeeQue Preschool Palliparamba', cluster: 'Malappuram - Kondotty-Chelembra side' },
+  { name: 'Manshau ZeeQue Preschool Mattool', cluster: 'Kannur - Valapattanam side' },
+  { name: 'Mujammau ZeeQue Preschool Thrikaripur', cluster: 'Kasaragod - South' },
+  { name: 'MPS ZeeQue Preschool Ar Nagar', cluster: 'Malappuram - Tirurangadi-Vengara side' },
+  { name: 'Al Huda ZeeQue Preschool Kadampuzha', cluster: 'Malappuram - Tirur side' },
+  { name: 'Naqshabandhi Garden ZeeQue Preschool Tanur', cluster: 'Malappuram - Tirur side' },
+  { name: 'Makhdoomiyya Garden ZeeQue Preschool Vailathur', cluster: 'Malappuram - Tirur side' },
+  { name: "Ma'din Knowledge Garden ZeeQue Preschool South Punnayur", cluster: 'Thrissur - Chavakkad side' },
+  { name: 'ZeeQue Preschool Kayamkulam', cluster: 'Alappuzha - South & east' },
+  { name: 'MDI ZeeQue Preschool Karulai', cluster: 'Malappuram - Manjeri-Nilambur side' },
+  { name: 'Muhammed Irfan ZeeQue Preschool Mannar', cluster: 'Alappuzha - South & east' },
+  { name: 'Algebra Global ZeeQue Preschool Koppam', cluster: 'Palakkad - North-west (Pattambi side)' },
+  { name: 'Irshadiyya ZeeQue Preschool Kolathur', cluster: 'Malappuram - Manjeri-Nilambur side' },
+  { name: 'Izzathul Islam ZeeQue Preschool Moonniyur', cluster: 'Malappuram - Tirurangadi-Vengara side' },
+  { name: 'Thajul Ulama ZeeQue Preschool Chiramanangad', cluster: 'Thrissur - North (Wadakkanchery side)' },
+  { name: 'Markaz ZeeQue Preschool Kaikamba', cluster: 'Dakshina Kannada - Mangalore north' },
+  { name: 'Safara ZeeQue Preschool Kooriyad', cluster: 'Malappuram - Tirurangadi-Vengara side' },
+  { name: 'Zahra ZeeQue Preschool Thuravoor', cluster: 'Alappuzha - North' },
+  { name: 'Mueeniya ZeeQue Preschool Kakkur', cluster: 'Kozhikode - North' },
+  { name: 'Majlis ZeeQue Preschool Uliyil', cluster: 'Kannur - Thalassery side' },
+  { name: 'Al Qadisia ZeeQue Preschool Kavalkatte', cluster: 'Dakshina Kannada - East (Puttur-Kadaba side)' },
+  { name: 'Majlis Edupark ZeeQue Preschool Mudipu', cluster: 'Dakshina Kannada - South (Ullal)' },
+  { name: 'Mayyalaviyya ZeeQue Preschool Mahe', cluster: 'Kannur - Thalassery side' },
+];
 
 export function createInitialSchools(): School[] {
-  return SCHOOL_NAMES.map((name, i) => ({
+  return DEFAULT_SCHOOL_SEEDS.map((item, i) => ({
     id: i + 1,
-    name,
-    route: routeForIndex(i),
+    name: item.name,
+    route: item.cluster,
+    mode: 'offline',
     days: [1, 2, 3, 4, 5, 6],
     interval: 30,
     last: null,
@@ -137,6 +168,8 @@ export function getDefaultDateRange(now: Date = new Date()): { from: string; to:
 export interface PersistedPayload {
   S: School[];
   T: Trainer[];
+  C: string[];
+  SUB?: SubjectCode[];
   sched: ScheduleState;
   uid: number;
   H: HistoryEntry[];
@@ -148,9 +181,13 @@ const STORAGE_KEY = 'ptm4';
 export function loadPersistedState(): PersistedPayload {
   const defaultSchools = createInitialSchools();
   const defaultTrainers = createInitialTrainers();
+  const defaultClusters = [...DEFAULT_CLUSTERS];
+  const defaultSubjects = [...DEFAULT_SUBJECTS];
   const empty: PersistedPayload = {
     S: defaultSchools,
     T: defaultTrainers,
+    C: defaultClusters,
+    SUB: defaultSubjects,
     sched: { entries: [], appr: [] },
     uid: 1,
     H: [],
@@ -165,9 +202,34 @@ export function loadPersistedState(): PersistedPayload {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return empty;
     const parsed = JSON.parse(raw) as Partial<PersistedPayload>;
-    const schools = Array.isArray(parsed.S) && parsed.S.length ? parsed.S : defaultSchools;
+    const hasClusterStore = Array.isArray(parsed.C);
+    const clusters = hasClusterStore
+      ? parsed.C!.map((c) => String(c).trim()).filter(Boolean)
+      : defaultClusters;
+
+    const defaultClusterBySchool = new Map(DEFAULT_SCHOOL_SEEDS.map((s) => [s.name, s.cluster]));
+    const schoolsRaw = Array.isArray(parsed.S) && parsed.S.length ? parsed.S : defaultSchools;
+    const schools = (hasClusterStore
+      ? schoolsRaw
+      : schoolsRaw.map((s) =>
+          /^Route \d+$/i.test(s.route) && defaultClusterBySchool.has(s.name)
+            ? { ...s, route: defaultClusterBySchool.get(s.name)! }
+            : s
+        )
+    ).map((s) => ({
+      ...s,
+      mode: s.mode === 'online' ? ('online' as const) : ('offline' as const),
+    }));
+
+    const hasSubjectStore = Array.isArray(parsed.SUB);
+    const subjects = hasSubjectStore
+      ? parsed.SUB!.map((s) => String(s).trim()).filter(Boolean)
+      : defaultSubjects;
+
     const trainers = (Array.isArray(parsed.T) && parsed.T.length ? parsed.T : defaultTrainers).map((t) => {
-      const filteredSubj = (t.subjects || []).filter((s): s is SubjectCode => SUBJECTS.includes(s));
+      const filteredSubj = (t.subjects || [])
+        .map((s) => String(s).trim())
+        .filter((s) => Boolean(s) && subjects.includes(s));
       return {
         ...t,
         rts: Array.isArray(t.rts) ? t.rts : [],
@@ -175,11 +237,11 @@ export function loadPersistedState(): PersistedPayload {
         pt: t.pt === 'salary' ? ('salary' as const) : ('session' as const),
         amt: Number(t.amt) || 0,
         gap: t.gap === 45 ? 100 : Number(t.gap) || 100,
-        subjects: filteredSubj.length ? filteredSubj : [...SUBJECTS],
+        subjects: hasSubjectStore ? filteredSubj : filteredSubj.length ? filteredSubj : [...subjects],
       };
     });
 
-    let sched: ScheduleState =
+    const sched: ScheduleState =
       parsed.sched && Array.isArray(parsed.sched.entries)
         ? {
             entries: parsed.sched.entries,
@@ -189,13 +251,11 @@ export function loadPersistedState(): PersistedPayload {
           }
         : { entries: [], appr: [] };
 
-    if (sched.entries.some((e) => !SUBJECTS.includes(e.subject))) {
-      sched = { entries: [], appr: [] };
-    }
-
     return {
       S: schools,
       T: trainers,
+      C: clusters,
+      SUB: subjects,
       sched,
       uid: Number(parsed.uid) || 1,
       H: Array.isArray(parsed.H) ? parsed.H : [],

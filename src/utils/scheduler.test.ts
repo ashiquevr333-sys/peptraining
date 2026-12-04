@@ -10,21 +10,26 @@ import {
   validateEntryPlacement,
 } from './scheduler';
 
-test('validateEntryPlacement enforces school day, trainer availability, route, double-booking, and week exclusivity', () => {
+test('validateEntryPlacement enforces school day, trainer availability, cluster, double-booking, and week exclusivity', () => {
   const schools = createInitialSchools();
   const trainers = createInitialTrainers();
 
+  // school 1 -> 'Kozhikode - East (Koduvally)'; school 2 -> 'Kozhikode - City'
+  const clusterA = schools[0].route;
+  const clusterB = schools[1].route;
+  assert.notEqual(clusterA, clusterB);
+
   // Disable Saturday (6) on school 1
   schools[0].days = [1, 2, 3, 4, 5];
-  // Restrict trainer 1 to Route 2 only, and unavailable on Monday (1)
-  trainers[0].rts = ['Route 2'];
+  // Restrict trainer 1 to clusterB only, and unavailable on Monday (1)
+  trainers[0].rts = [clusterB];
   trainers[0].avd = [2, 3, 4, 5, 6];
 
   const baseEntry = {
     id: 1,
     vid: 'v1',
-    school: 1, // Route 1
-    route: 'Route 1',
+    school: 1,
+    route: clusterA,
     date: '2026-12-07', // Monday
     trainer: 2,
   };
@@ -33,13 +38,13 @@ test('validateEntryPlacement enforces school day, trainer availability, route, d
   const errSat = validateEntryPlacement(baseEntry, '2026-12-12', 2, null, [], schools, trainers, []);
   assert.match(errSat ?? '', /does not train on Sat/);
 
-  // Trainer 1 fails Route 1 restriction
+  // Trainer 1 fails clusterA restriction
   const errRoute = validateEntryPlacement(baseEntry, '2026-12-08', 1, null, [], schools, trainers, []);
-  assert.match(errRoute ?? '', /is not set up for Route 1/);
+  assert.ok((errRoute ?? '').includes(`is not set up for ${clusterA}`));
 
-  // Trainer 1 on Route 2 on Monday fails availability check
-  const route2Entry = { ...baseEntry, school: 7, route: 'Route 2' };
-  const errAvd = validateEntryPlacement(route2Entry, '2026-12-07', 1, null, [], schools, trainers, []);
+  // Trainer 1 on clusterB on Monday fails availability check
+  const clusterBEntry = { ...baseEntry, school: 2, route: clusterB };
+  const errAvd = validateEntryPlacement(clusterBEntry, '2026-12-07', 1, null, [], schools, trainers, []);
   assert.match(errAvd ?? '', /not available on Mons/);
 
   // Double-booking trainer 2 on same date
@@ -49,8 +54,8 @@ test('validateEntryPlacement enforces school day, trainer availability, route, d
       vid: 'v99',
       part: 1,
       parts: 1,
-      school: 2,
-      route: 'Route 1',
+      school: 3, // also clusterA ('Kozhikode - East (Koduvally)')
+      route: clusterA,
       subject: 'P1' as const,
       sessions: 2,
       date: '2026-12-08',
@@ -60,7 +65,7 @@ test('validateEntryPlacement enforces school day, trainer availability, route, d
   const errDouble = validateEntryPlacement(baseEntry, '2026-12-08', 2, null, existing, schools, trainers, []);
   assert.match(errDouble ?? '', /already has a school/);
 
-  // Different trainer on same route in same week
+  // Different trainer on same cluster in same week
   const errWeek = validateEntryPlacement(baseEntry, '2026-12-09', 3, null, existing, schools, trainers, []);
   assert.match(errWeek ?? '', /already has another trainer that week/);
 });
@@ -75,7 +80,7 @@ test('validateEntryPlacement enforces revisit gap against published history and 
     id: 1,
     vid: 'v1',
     school: 1,
-    route: 'Route 1',
+    route: schools[0].route,
     date: '2026-12-08',
     trainer: 1,
   };
@@ -95,11 +100,16 @@ test('generateSchedule places multi-day sessions and produces valid conflict-fre
   // Set school 1 to require 4 total sessions (2 sessions/day => 2 consecutive days)
   schools[0].total = 4;
 
+  const cluster1 = 'Kozhikode - East (Koduvally)'; // 4 schools
+  const cluster2 = 'Kozhikode - City'; // 5 schools
+  const expectedEntries =
+    schools.filter((s) => s.route === cluster1 || s.route === cluster2).length + 1; // +1 for school 1 extra day
+
   const res = generateSchedule({
     fromDate: '2026-12-07',
     toDate: '2026-12-26',
     subject: 'P1',
-    selectedRoutes: ['Route 1', 'Route 2'],
+    selectedRoutes: [cluster1, cluster2],
     schools,
     trainers,
     history: [],
@@ -108,8 +118,7 @@ test('generateSchedule places multi-day sessions and produces valid conflict-fre
   });
 
   assert.equal(res.warns.length, 0);
-  // Route 1 has 6 schools (school 1 takes 2 days, others 1 day = 7 entries), Route 2 has 6 schools = 6 entries => 13
-  assert.equal(res.entries.length, 13);
+  assert.equal(res.entries.length, expectedEntries);
 
   const school1Entries = res.entries.filter((e) => e.school === 1);
   assert.equal(school1Entries.length, 2);
@@ -141,7 +150,7 @@ test('approval status and monthly payment report compute correctly', () => {
       part: 1,
       parts: 1,
       school: 1,
-      route: 'Route 1',
+      route: 'Kozhikode - East (Koduvally)',
       subject: 'P1' as const,
       sessions: 2,
       date: '2026-12-01',
@@ -152,8 +161,8 @@ test('approval status and monthly payment report compute correctly', () => {
       vid: 'v2',
       part: 1,
       parts: 1,
-      school: 2,
-      route: 'Route 1',
+      school: 3,
+      route: 'Kozhikode - East (Koduvally)',
       subject: 'P1' as const,
       sessions: 2,
       date: '2026-12-10',
@@ -164,8 +173,8 @@ test('approval status and monthly payment report compute correctly', () => {
       vid: 'v3',
       part: 1,
       parts: 1,
-      school: 7,
-      route: 'Route 2',
+      school: 2,
+      route: 'Kozhikode - City',
       subject: 'P1' as const,
       sessions: 2,
       date: '2026-12-02',

@@ -4,7 +4,6 @@ import {
   CalendarPlus,
   CheckSquare,
   LayoutDashboard,
-  Settings,
   X,
 } from 'lucide-react';
 import type { TabId } from '../types/scheduler';
@@ -24,7 +23,6 @@ const NAV_ITEMS: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = 
   { id: 'new', label: 'Create Schedule', icon: CalendarPlus },
   { id: 'app', label: 'Approval', icon: CheckSquare },
   { id: 'rep', label: 'Reports', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export function Sidebar({

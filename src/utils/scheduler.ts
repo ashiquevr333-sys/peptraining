@@ -17,6 +17,12 @@ export function getUniqueRoutes(schools: School[]): string[] {
   return [...new Set(schools.map((s) => s.route))].sort();
 }
 
+export function getAllClusters(clusters: string[], schools: School[]): string[] {
+  const seen = new Set(clusters);
+  const extras = [...new Set(schools.map((s) => s.route).filter((r) => Boolean(r) && !seen.has(r)))].sort();
+  return [...clusters, ...extras];
+}
+
 export function getTrainerName(trainers: Trainer[], id: number): string {
   return trainers.find((t) => t.id === id)?.name ?? '';
 }
@@ -104,7 +110,8 @@ export function buildApprovals(entries: ScheduleEntry[], trainers: Trainer[]): A
 }
 
 export function isSchedulePublished(sched: ScheduleState): boolean {
-  return Boolean(sched.appr.length && sched.pub && sched.appr.every((a) => a.st === 'Approved'));
+  if (!sched.appr.length || !sched.pub) return false;
+  return sched.appr.filter((a) => a.k !== 'fin').every((a) => a.st === 'Approved');
 }
 
 export function getOverallApprovalStatus(sched: ScheduleState): 'Published' | 'Rejected' | 'Pending' {
@@ -327,7 +334,8 @@ export function buildReportRows(
   schools: School[],
   trainers: Trainer[],
   filters: ReportFilters,
-  today: string
+  today: string,
+  subjectsList: SubjectCode[] = SUBJECTS
 ): (string | number)[][] {
   const filtered = allEntries.filter((e) => matchesReportFilters(e, filters));
   const active = filtered.filter((e) => e.status !== 'cancel');
@@ -336,7 +344,7 @@ export function buildReportRows(
 
   if (kind === 'school') {
     return [
-      ['School', 'Route', 'Trainings', 'Completed', 'Cancelled', 'Not yet done', 'Subjects', 'Last training'],
+      ['School', 'Cluster Name', 'Mode', 'Trainings', 'Completed', 'Cancelled', 'Not yet done', 'Subjects', 'Last training'],
       ...filteredSchools.map((s) => {
         const q = active.filter((e) => e.school === s.id);
         const subjects = [...new Set(q.map((e) => e.subject))].sort().join(' ');
@@ -345,6 +353,7 @@ export function buildReportRows(
         return [
           s.name,
           s.route,
+          s.mode === 'online' ? 'Online' : 'Offline',
           q.length,
           done,
           cancelled,
@@ -380,9 +389,10 @@ export function buildReportRows(
   }
 
   if (kind === 'subject') {
+    const allSubjects = [...new Set([...subjectsList, ...active.map((e) => e.subject)])];
     return [
       ['Subject', 'Schools covered', 'Schools remaining', 'Remaining schools'],
-      ...SUBJECTS.filter((j) => !filters.j.length || filters.j.includes(j)).map((j) => {
+      ...allSubjects.filter((j) => !filters.j.length || filters.j.includes(j)).map((j) => {
         const coveredIds = [...new Set(active.filter((e) => e.subject === j).map((e) => e.school))];
         const remaining = filteredSchools.filter((s) => !coveredIds.includes(s.id));
         return [
@@ -396,7 +406,7 @@ export function buildReportRows(
   }
 
   return [
-    ['Date', 'Day', 'Trainer', 'School', 'Route', 'Subject', 'Sessions', 'Status', 'Cancel reason'],
+    ['Date', 'Day', 'Trainer', 'School', 'Cluster Name', 'Subject', 'Sessions', 'Status', 'Cancel reason'],
     ...filtered.map((e) => [
       formatDisplayDate(e.date),
       DAY_NAMES[parseIsoDate(e.date).getDay()],

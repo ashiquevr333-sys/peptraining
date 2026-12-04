@@ -3,23 +3,28 @@ import {
   AlertTriangle,
   CalendarPlus,
   Check,
+  CheckCircle2,
   Edit3,
   GripVertical,
   Plus,
   RotateCcw,
+  Send,
+  Settings,
   Trash2,
   XCircle,
 } from 'lucide-react';
-import { SUBJECTS } from '../data/seed';
 import type {
   MonthFilterTab,
   ScheduleEntry,
   ScheduleFilters,
   ScheduleState,
+  ScheduleWorkspaceTab,
   School,
+  SettingsTabId,
   SubjectCode,
   Trainer,
 } from '../types/scheduler';
+import { computeApprovalOverview } from '../utils/approvals';
 import {
   addDays,
   DAY_NAMES,
@@ -39,17 +44,35 @@ import {
   matchesScheduleFilters,
 } from '../utils/scheduler';
 import { MultiSelectDropdown } from './MultiSelectDropdown';
+import { SettingsView } from './SettingsView';
 import { StatusBadge } from './StatusBadge';
 
 interface ScheduleViewProps {
   schools: School[];
   trainers: Trainer[];
+  clusters: string[];
+  subjects: SubjectCode[];
   sched: ScheduleState;
   archived: ScheduleEntry[];
   today: string;
   defaultFrom: string;
   defaultTo: string;
   warns: string[];
+  workspaceTab: ScheduleWorkspaceTab;
+  settingsSubTab: SettingsTabId;
+  onChangeWorkspaceTab: (tab: ScheduleWorkspaceTab) => void;
+  onChangeSettingsSubTab: (sub: SettingsTabId) => void;
+  onSaveSchool: (updated: School) => void;
+  onCopyToAllSchools: (source: School) => void;
+  onImportSchools: (nextSchools: School[], message: string) => void;
+  onSaveTrainer: (updated: Trainer) => void;
+  onImportTrainers: (nextTrainers: Trainer[], message: string) => void;
+  onAddCluster: (name: string) => boolean;
+  onEditCluster: (oldName: string, newName: string) => boolean;
+  onRemoveCluster: (name: string) => void;
+  onAddSubject: (name: string) => boolean;
+  onEditSubject: (oldName: string, newName: string) => boolean;
+  onRemoveSubject: (name: string) => void;
   onGenerate: (params: { fromDate: string; toDate: string; subject: SubjectCode; routes: string[] }) => boolean;
   onDeleteAll: () => void;
   onAddManual: (params: { schoolId: number; date: string; subject: SubjectCode; trainerId: number }) => boolean;
@@ -60,6 +83,8 @@ interface ScheduleViewProps {
   onUndoStatus: (id: number) => void;
   onDragMoveDate: (id: number, targetDate: string) => void;
   onDragSwapRouteTrainers: (sourceId: number, targetId: number) => void;
+  onPublishSchedule: () => void;
+  onOpenApprovals: () => void;
 }
 
 const EMPTY_FILTERS: ScheduleFilters = { s: [], t: [], j: [], r: [], f: '', e: '' };
@@ -67,12 +92,29 @@ const EMPTY_FILTERS: ScheduleFilters = { s: [], t: [], j: [], r: [], f: '', e: '
 export function ScheduleView({
   schools,
   trainers,
+  clusters,
+  subjects,
   sched,
   archived,
   today,
   defaultFrom,
   defaultTo,
   warns,
+  workspaceTab,
+  settingsSubTab,
+  onChangeWorkspaceTab,
+  onChangeSettingsSubTab,
+  onSaveSchool,
+  onCopyToAllSchools,
+  onImportSchools,
+  onSaveTrainer,
+  onImportTrainers,
+  onAddCluster,
+  onEditCluster,
+  onRemoveCluster,
+  onAddSubject,
+  onEditSubject,
+  onRemoveSubject,
   onGenerate,
   onDeleteAll,
   onAddManual,
@@ -83,13 +125,15 @@ export function ScheduleView({
   onUndoStatus,
   onDragMoveDate,
   onDragSwapRouteTrainers,
+  onPublishSchedule,
+  onOpenApprovals,
 }: ScheduleViewProps) {
   const routes = getUniqueRoutes(schools);
   const [showForm, setShowForm] = useState(false);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const [fromDate, setFromDate] = useState(defaultFrom);
   const [toDate, setToDate] = useState(defaultTo);
-  const [subject, setSubject] = useState<SubjectCode>('P1');
+  const [subject, setSubject] = useState<SubjectCode>(subjects[0] ?? 'P1');
   const [selectedRoutes, setSelectedRoutes] = useState<string[]>(routes);
 
   const [monthSel, setMonthSel] = useState<string>('');
@@ -99,8 +143,11 @@ export function ScheduleView({
   // Manual quick-add form
   const [addSchoolId, setAddSchoolId] = useState<number>(schools[0]?.id ?? 1);
   const [addDate, setAddDate] = useState<string>(defaultFrom);
-  const [addSubject, setAddSubject] = useState<SubjectCode>('P1');
+  const [addSubject, setAddSubject] = useState<SubjectCode>(subjects[0] ?? 'P1');
   const [addTrainerId, setAddTrainerId] = useState<number>(trainers[0]?.id ?? 1);
+
+  const resolvedSubject = subjects.includes(subject) ? subject : (subjects[0] ?? '');
+  const resolvedAddSubject = subjects.includes(addSubject) ? addSubject : (subjects[0] ?? '');
 
   // Row interaction state
   const [editingRowId, setEditingRowId] = useState<number | null>(null);
@@ -116,6 +163,12 @@ export function ScheduleView({
 
   const allEntries = [...archived, ...sched.entries].sort((a, b) => a.date.localeCompare(b.date));
   const published = isSchedulePublished(sched);
+  const approvalOverview = computeApprovalOverview(sched, schools, trainers);
+  const canPublish =
+    sched.entries.length > 0 &&
+    !published &&
+    approvalOverview.allClassesTrainerApproved &&
+    approvalOverview.allClassesAoApproved;
 
   // Compute month list & resolved month selection
   const months = [...new Set(allEntries.map((e) => e.date.slice(0, 7)))];
@@ -192,67 +245,205 @@ export function ScheduleView({
 
   return (
     <div className="space-y-6">
-      {/* Header action bar */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Training schedule</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            {sched.entries.length > 0
-              ? `${sched.entries.length} trainings in the current schedule${published ? ' · Published' : ''}`
-              : 'No schedule created yet. Generate an automated schedule or add trainings manually.'}
-          </p>
-        </div>
+      {/* Header action bar + in-page Schedule / Settings switch */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              {workspaceTab === 'settings' ? 'Schedule settings' : 'Training schedule'}
+            </h1>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              {workspaceTab === 'settings'
+                ? 'Manage school schedules, cluster names, subjects, bulk Excel imports, and trainer assignments.'
+                : sched.entries.length > 0
+                  ? `${sched.entries.length} trainings in the current schedule${published ? ' · Published' : ''}`
+                  : 'No schedule created yet. Generate an automated schedule or add trainings manually.'}
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
-              showForm
-                ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-                : 'bg-indigo-600 text-white hover:bg-indigo-700'
-            }`}
-          >
-            <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-            <span>{showForm ? 'Close generator' : 'Add schedule'}</span>
-          </button>
-
-          {sched.entries.length > 0 &&
-            (confirmDeleteAll ? (
-              <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 dark:border-rose-900/60 dark:bg-rose-950/40">
-                <span className="text-xs font-semibold text-rose-800 dark:text-rose-200">
-                  Delete all {sched.entries.length} trainings?
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onDeleteAll();
-                    setConfirmDeleteAll(false);
-                  }}
-                  className="rounded-md bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700"
-                >
-                  Yes, delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteAll(false)}
-                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                >
-                  No
-                </button>
-              </div>
-            ) : (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              role="tablist"
+              aria-label="Create schedule sections"
+              className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-700 dark:bg-slate-800"
+            >
               <button
                 type="button"
-                onClick={() => setConfirmDeleteAll(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
+                role="tab"
+                aria-selected={workspaceTab === 'planner'}
+                onClick={() => onChangeWorkspaceTab('planner')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  workspaceTab === 'planner'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                }`}
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                <span>Delete schedule</span>
+                <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Schedule</span>
               </button>
-            ))}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceTab === 'settings'}
+                onClick={() => onChangeWorkspaceTab('settings')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  workspaceTab === 'settings'
+                    ? 'bg-white text-indigo-600 shadow-xs dark:bg-slate-900 dark:text-indigo-400'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Settings</span>
+              </button>
+            </div>
+
+            {workspaceTab === 'planner' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowForm((v) => !v)}
+                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors whitespace-nowrap ${
+                    showForm
+                      ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                      : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                  }`}
+                >
+                  <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+                  <span>{showForm ? 'Close generator' : 'Add schedule'}</span>
+                </button>
+
+                {sched.entries.length > 0 &&
+                  (confirmDeleteAll ? (
+                    <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 dark:border-rose-900/60 dark:bg-rose-950/40">
+                      <span className="text-xs font-semibold text-rose-800 dark:text-rose-200">
+                        Delete all {sched.entries.length} trainings?
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onDeleteAll();
+                          setConfirmDeleteAll(false);
+                        }}
+                        className="rounded-md bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700"
+                      >
+                        Yes, delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteAll(false)}
+                        className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        No
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteAll(true)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      <span>Delete schedule</span>
+                    </button>
+                  ))}
+              </>
+            )}
+          </div>
         </div>
+
+        {workspaceTab === 'planner' && sched.entries.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {published ? (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Official training schedule published on {sched.pub}</span>
+                </span>
+              ) : canPublish ? (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Trainer ({approvalOverview.classesTrainerApproved}/{approvalOverview.totalClasses}) &amp; AO (
+                    {approvalOverview.classesAoApproved}/{approvalOverview.totalClasses}) approvals received. Ready to
+                    publish.
+                  </span>
+                </span>
+              ) : (
+                <span className="text-slate-600 tabular-nums dark:text-slate-400">
+                  Approvals required to publish: Trainer {approvalOverview.classesTrainerApproved}/
+                  {approvalOverview.totalClasses} · AO {approvalOverview.classesAoApproved}/
+                  {approvalOverview.totalClasses}
+                  {approvalOverview.classesTrainerRejected + approvalOverview.classesAoRejected > 0
+                    ? ` · ${approvalOverview.classesTrainerRejected + approvalOverview.classesAoRejected} rejected`
+                    : ''}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {published ? (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Published</span>
+                </span>
+              ) : canPublish ? (
+                <button
+                  type="button"
+                  onClick={onPublishSchedule}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
+                >
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Publish schedule</span>
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={onOpenApprovals}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-600 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    Open approvals
+                  </button>
+                  <button
+                    type="button"
+                    disabled
+                    title="Available once all Trainer and AO approvals are completed"
+                    className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-slate-200 px-4 py-2 text-xs font-semibold text-slate-500 whitespace-nowrap dark:bg-slate-800 dark:text-slate-500"
+                  >
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Publish schedule</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </section>
+
+      {workspaceTab === 'settings' ? (
+        <SettingsView
+          activeSubTab={settingsSubTab}
+          onSelectSubTab={onChangeSettingsSubTab}
+          schools={schools}
+          trainers={trainers}
+          clusters={clusters}
+          subjects={subjects}
+          entries={allEntries}
+          onSaveSchool={onSaveSchool}
+          onCopyToAll={onCopyToAllSchools}
+          onImportSchools={onImportSchools}
+          onSaveTrainer={onSaveTrainer}
+          onImportTrainers={onImportTrainers}
+          onAddCluster={onAddCluster}
+          onEditCluster={onEditCluster}
+          onRemoveCluster={onRemoveCluster}
+          onAddSubject={onAddSubject}
+          onEditSubject={onEditSubject}
+          onRemoveSubject={onRemoveSubject}
+          embedded
+        />
+      ) : (
+        <>
 
       {/* Automated Schedule Generator Form */}
       {showForm && (
@@ -283,11 +474,11 @@ export function ScheduleView({
             <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
               <span>Subject</span>
               <select
-                value={subject}
+                value={resolvedSubject}
                 onChange={(e) => setSubject(e.target.value as SubjectCode)}
                 className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
-                {SUBJECTS.map((s) => (
+                {subjects.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>
@@ -299,7 +490,7 @@ export function ScheduleView({
           <div className="mt-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Routes ({selectedRoutes.length} of {routes.length} selected)
+                Cluster Name ({selectedRoutes.length} of {routes.length} selected)
               </span>
               <div className="flex items-center gap-3 text-xs font-semibold">
                 <button
@@ -341,15 +532,15 @@ export function ScheduleView({
           </div>
 
           <p className="mt-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            Trainer-നെ സിസ്റ്റം തനിയെ തിരഞ്ഞെടുക്കും. Trainers are assigned automatically based on subject eligibility, route
-            coverage, school intervals, and revisit gaps. One trainer completes an entire route before starting another.
+            Trainer-നെ സിസ്റ്റം തനിയെ തിരഞ്ഞെടുക്കും. Trainers are assigned automatically based on subject eligibility, cluster
+            coverage, school intervals, and revisit gaps. One trainer completes an entire cluster before starting another.
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => {
-                const ok = onGenerate({ fromDate, toDate, subject, routes: selectedRoutes });
+                const ok = onGenerate({ fromDate, toDate, subject: resolvedSubject, routes: selectedRoutes });
                 if (ok) {
                   setShowForm(false);
                   setAddDate(fromDate);
@@ -480,13 +671,13 @@ export function ScheduleView({
               <MultiSelectDropdown
                 label="Subject"
                 allLabel="All subjects"
-                options={SUBJECTS.map((j) => ({ value: j, label: j }))}
+                options={subjects.map((j) => ({ value: j, label: j }))}
                 selected={filters.j}
                 onChange={(j) => setFilters((prev) => ({ ...prev, j }))}
               />
               <MultiSelectDropdown
-                label="Route"
-                allLabel="All routes"
+                label="Cluster Name"
+                allLabel="All clusters"
                 options={routes.map((r) => ({ value: r, label: r }))}
                 selected={filters.r}
                 onChange={(r) => setFilters((prev) => ({ ...prev, r }))}
@@ -531,13 +722,13 @@ export function ScheduleView({
               {routeTrainerGroups.length > 0 && (
                 <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                   <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-                    <h2 className="text-base font-bold text-slate-900 dark:text-white">Trainer for each route</h2>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">Trainer for each cluster</h2>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
                         <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                          <th className="px-5 py-3">Route</th>
+                          <th className="px-5 py-3">Cluster Name</th>
                           <th className="px-4 py-3">Trainer</th>
                           <th className="px-4 py-3 text-right">Schools</th>
                           <th className="px-4 py-3">From</th>
@@ -600,11 +791,11 @@ export function ScheduleView({
                   <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-400">
                     <span>Subject</span>
                     <select
-                      value={addSubject}
+                      value={resolvedAddSubject}
                       onChange={(e) => setAddSubject(e.target.value as SubjectCode)}
                       className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                     >
-                      {SUBJECTS.map((s) => (
+                      {subjects.map((s) => (
                         <option key={s} value={s}>
                           {s}
                         </option>
@@ -633,7 +824,7 @@ export function ScheduleView({
                       onAddManual({
                         schoolId: addSchoolId,
                         date: addDate,
-                        subject: addSubject,
+                        subject: resolvedAddSubject,
                         trainerId: addTrainerId,
                       })
                     }
@@ -713,7 +904,7 @@ export function ScheduleView({
                             <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
                               <th className="px-5 py-3">Trainer</th>
                               <th className="px-4 py-3">School</th>
-                              <th className="px-4 py-3">Route</th>
+                              <th className="px-4 py-3">Cluster Name</th>
                               <th className="px-4 py-3">Subject</th>
                               <th className="px-4 py-3 text-right">Sessions</th>
                               <th className="px-4 py-3">Date / Move to</th>
@@ -792,7 +983,7 @@ export function ScheduleView({
                                                   ev.stopPropagation();
                                                   setDragPayload({ kind: 'trainer', id: entry.id });
                                                 }}
-                                                title="Drag onto another route row to swap trainers"
+                                                title="Drag onto another cluster row to swap trainers"
                                                 className="cursor-grab text-slate-400 hover:text-indigo-600"
                                               >
                                                 <GripVertical className="h-4 w-4" aria-hidden="true" />
@@ -997,7 +1188,7 @@ export function ScheduleView({
                         <th className="px-5 py-3">Date</th>
                         <th className="px-4 py-3">Trainer</th>
                         <th className="px-4 py-3">School</th>
-                        <th className="px-4 py-3">Route</th>
+                        <th className="px-4 py-3">Cluster Name</th>
                         <th className="px-4 py-3">Subject</th>
                         <th className="px-4 py-3">Status</th>
                         <th className="px-4 py-3">Reason</th>
@@ -1063,6 +1254,8 @@ export function ScheduleView({
             </section>
           )}
         </div>
+      )}
+        </>
       )}
     </div>
   );

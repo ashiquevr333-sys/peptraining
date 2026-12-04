@@ -1,4 +1,5 @@
-export type SubjectCode = 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6' | 'P7';
+export type SubjectCode = string;
+export type TrainingMode = 'online' | 'offline';
 
 export interface SchoolSession {
   s: string;
@@ -10,6 +11,7 @@ export interface School {
   id: number;
   name: string;
   route: string;
+  mode?: TrainingMode;
   days: number[];
   interval: number;
   total?: number;
@@ -47,9 +49,17 @@ export interface ScheduleEntry {
   status?: EntryStatus;
   reason?: string;
   cdate?: string;
+  trAppr?: EntryApprovalDecision;
+  aoAppr?: EntryApprovalDecision;
 }
 
 export type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
+
+export interface EntryApprovalDecision {
+  st: ApprovalStatus;
+  rem?: string;
+  time?: string;
+}
 
 export interface ApprovalItem {
   k: string;
@@ -78,8 +88,9 @@ export interface HistoryEntry {
   subject: SubjectCode;
 }
 
-export type TabId = 'year' | 'dash' | 'new' | 'app' | 'rep' | 'settings';
-export type SettingsTabId = 'schools' | 'trainers';
+export type TabId = 'year' | 'dash' | 'new' | 'app' | 'rep';
+export type ScheduleWorkspaceTab = 'planner' | 'settings';
+export type SettingsTabId = 'schools' | 'trainers' | 'clusters' | 'subjects';
 export type MonthFilterTab = 'sch' | 'today' | 'all' | 'done' | 'cancel';
 export type ReportKind = 'date' | 'school' | 'trainer' | 'subject';
 

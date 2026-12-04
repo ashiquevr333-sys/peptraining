@@ -1,8 +1,9 @@
 import { Menu, Moon, Sun } from 'lucide-react';
-import type { SettingsTabId, TabId } from '../types/scheduler';
+import type { ScheduleWorkspaceTab, SettingsTabId, TabId } from '../types/scheduler';
 
 interface TopBarProps {
   activeTab: TabId;
+  scheduleTab?: ScheduleWorkspaceTab;
   settingsTab?: SettingsTabId;
   selectedYear: string;
   darkMode: boolean;
@@ -16,22 +17,26 @@ const TAB_TITLES: Record<TabId, string> = {
   new: 'Create Schedule',
   app: 'Approval',
   rep: 'Reports',
-  settings: 'Settings',
 };
 
 const SETTINGS_SUBTITLES: Record<SettingsTabId, string> = {
   schools: 'School settings',
   trainers: 'Trainer settings',
+  clusters: 'Cluster Name',
+  subjects: 'Subjects',
 };
 
 export function TopBar({
   activeTab,
+  scheduleTab,
   settingsTab,
   selectedYear,
   darkMode,
   onToggleTheme,
   onOpenMobileMenu,
 }: TopBarProps) {
+  const showNestedSettings = activeTab === 'new' && scheduleTab === 'settings';
+
   return (
     <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 dark:border-slate-800 dark:bg-slate-900/95">
       <div className="flex items-center gap-3 min-w-0">
@@ -52,19 +57,27 @@ export function TopBar({
           <span aria-hidden="true">/</span>
           <span
             className={
-              activeTab === 'settings' && settingsTab
+              showNestedSettings
                 ? 'font-medium text-slate-700 dark:text-slate-300'
                 : 'font-semibold text-slate-900 dark:text-white'
             }
           >
             {TAB_TITLES[activeTab]}
           </span>
-          {activeTab === 'settings' && settingsTab && (
+          {showNestedSettings && (
             <>
               <span aria-hidden="true">/</span>
-              <span className="font-semibold text-slate-900 dark:text-white">
-                {SETTINGS_SUBTITLES[settingsTab]}
+              <span className={settingsTab ? 'font-medium text-slate-700 dark:text-slate-300' : 'font-semibold text-slate-900 dark:text-white'}>
+                Settings
               </span>
+              {settingsTab && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    {SETTINGS_SUBTITLES[settingsTab]}
+                  </span>
+                </>
+              )}
             </>
           )}
         </div>

@@ -1,6 +1,8 @@
-import { School as SchoolIcon, Users } from 'lucide-react';
-import type { School, SettingsTabId, Trainer } from '../types/scheduler';
+import { BookOpen, MapPin, School as SchoolIcon, Users } from 'lucide-react';
+import type { ScheduleEntry, School, SettingsTabId, SubjectCode, Trainer } from '../types/scheduler';
+import { ClustersView } from './ClustersView';
 import { SchoolsView } from './SchoolsView';
+import { SubjectsView } from './SubjectsView';
 import { TrainersView } from './TrainersView';
 
 interface SettingsViewProps {
@@ -8,9 +10,21 @@ interface SettingsViewProps {
   onSelectSubTab: (sub: SettingsTabId) => void;
   schools: School[];
   trainers: Trainer[];
+  clusters: string[];
+  subjects: SubjectCode[];
+  entries: ScheduleEntry[];
   onSaveSchool: (updated: School) => void;
   onCopyToAll: (source: School) => void;
+  onImportSchools: (nextSchools: School[], message: string) => void;
   onSaveTrainer: (updated: Trainer) => void;
+  onImportTrainers: (nextTrainers: Trainer[], message: string) => void;
+  onAddCluster: (name: string) => boolean;
+  onEditCluster: (oldName: string, newName: string) => boolean;
+  onRemoveCluster: (name: string) => void;
+  onAddSubject: (name: string) => boolean;
+  onEditSubject: (oldName: string, newName: string) => boolean;
+  onRemoveSubject: (name: string) => void;
+  embedded?: boolean;
 }
 
 export function SettingsView({
@@ -18,23 +32,48 @@ export function SettingsView({
   onSelectSubTab,
   schools,
   trainers,
+  clusters,
+  subjects,
+  entries,
   onSaveSchool,
   onCopyToAll,
+  onImportSchools,
   onSaveTrainer,
+  onImportTrainers,
+  onAddCluster,
+  onEditCluster,
+  onRemoveCluster,
+  onAddSubject,
+  onEditSubject,
+  onRemoveSubject,
+  embedded = false,
 }: SettingsViewProps) {
   const tabs: { id: SettingsTabId; label: string; count: number; icon: typeof SchoolIcon }[] = [
     { id: 'schools', label: 'School settings', count: schools.length, icon: SchoolIcon },
     { id: 'trainers', label: 'Trainer settings', count: trainers.length, icon: Users },
+    { id: 'clusters', label: 'Cluster Name', count: clusters.length, icon: MapPin },
+    { id: 'subjects', label: 'Subjects', count: subjects.length, icon: BookOpen },
   ];
+
+  const activeLabel =
+    activeSubTab === 'schools'
+      ? 'School settings'
+      : activeSubTab === 'trainers'
+        ? 'Trainer settings'
+        : activeSubTab === 'clusters'
+          ? 'Cluster Name'
+          : 'Subjects';
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Settings</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Manage preschool schedules, routes, sessions, and trainer configurations.
-        </p>
-      </div>
+      {!embedded && (
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Settings</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            Manage preschool schedules, cluster names, subjects, sessions, and trainer configurations.
+          </p>
+        </div>
+      )}
 
       <div
         role="tablist"
@@ -73,11 +112,46 @@ export function SettingsView({
         })}
       </div>
 
-      <div role="tabpanel" aria-label={activeSubTab === 'schools' ? 'School settings' : 'Trainer settings'}>
+      <div role="tabpanel" aria-label={activeLabel}>
         {activeSubTab === 'schools' ? (
-          <SchoolsView schools={schools} onSaveSchool={onSaveSchool} onCopyToAll={onCopyToAll} embedded />
+          <SchoolsView
+            schools={schools}
+            clusters={clusters}
+            onSaveSchool={onSaveSchool}
+            onCopyToAll={onCopyToAll}
+            onImportSchools={onImportSchools}
+            embedded
+          />
+        ) : activeSubTab === 'trainers' ? (
+          <TrainersView
+            trainers={trainers}
+            schools={schools}
+            clusters={clusters}
+            subjects={subjects}
+            onSaveTrainer={onSaveTrainer}
+            onImportTrainers={onImportTrainers}
+            embedded
+          />
+        ) : activeSubTab === 'clusters' ? (
+          <ClustersView
+            clusters={clusters}
+            schools={schools}
+            trainers={trainers}
+            onAddCluster={onAddCluster}
+            onEditCluster={onEditCluster}
+            onRemoveCluster={onRemoveCluster}
+            embedded
+          />
         ) : (
-          <TrainersView trainers={trainers} schools={schools} onSaveTrainer={onSaveTrainer} embedded />
+          <SubjectsView
+            subjects={subjects}
+            trainers={trainers}
+            entries={entries}
+            onAddSubject={onAddSubject}
+            onEditSubject={onEditSubject}
+            onRemoveSubject={onRemoveSubject}
+            embedded
+          />
         )}
       </div>
     </div>
