@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApprovalView } from './components/ApprovalView';
 import { DashboardView } from './components/DashboardView';
+import { PortalLoginView } from './components/PortalLoginView';
 import { ReportsView } from './components/ReportsView';
 import { ScheduleView } from './components/ScheduleView';
+import { SchoolPortalView } from './components/SchoolPortalView';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
+import { TrainerPortalView } from './components/TrainerPortalView';
 import { YearsView } from './components/YearsView';
 import { DEFAULT_SUBJECTS, getDefaultDateRange, loadPersistedState, savePersistedState } from './data/seed';
 import type {
+  AuthSession,
+  CommonLeave,
   HistoryEntry,
   ScheduleEntry,
   ScheduleState,
@@ -18,18 +23,20 @@ import type {
   TabId,
   Trainer,
 } from './types/scheduler';
-import { getTodayIso } from './utils/dates';
+import { loadAuthSession, saveAuthSession } from './utils/auth';
+import { formatDisplayDate, getTodayIso } from './utils/dates';
 import {
   applyEntryApprovals,
   clearEntryApprovalDecisions,
   computeApprovalOverview,
   publishSchedule,
+  syncApprovalItemsFromEntries,
 } from './utils/approvals';
+import { computeSchoolApprovalOverview } from './utils/schoolPortal';
 import {
-  buildApprovals,
   generateSchedule,
   getTrainerName,
-  isSchedulePublished,
+  isEntryPublished,
   validateEntryPlacement,
 } from './utils/scheduler';
 
@@ -42,6 +49,7 @@ export default function App() {
   const [trainers, setTrainers] = useState<Trainer[]>(initial.T);
   const [clusters, setClusters] = useState<string[]>(initial.C);
   const [subjects, setSubjects] = useState<SubjectCode[]>(initial.SUB ?? DEFAULT_SUBJECTS);
+  const [commonLeaves, setCommonLeaves] = useState<CommonLeave[]>(initial.LV ?? []);
   const [sched, setSched] = useState<ScheduleState>(initial.sched);
   const [history, setHistory] = useState<HistoryEntry[]>(initial.H);
   const [archived, setArchived] = useState<ScheduleEntry[]>(initial.ARC);
@@ -54,12 +62,17 @@ export default function App() {
     }
     return 'year';
   });
+  const [session, setSession] = useState<AuthSession>(() => loadAuthSession(initial.T, initial.S));
   const [scheduleWorkspaceTab, setScheduleWorkspaceTab] = useState<ScheduleWorkspaceTab>('planner');
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>('schools');
   const [selectedYear, setSelectedYear] = useState<string>('2026-27');
   const [warns, setWarns] = useState<string[]>([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string>('');
+
+  useEffect(() => {
+    saveAuthSession(session);
+  }, [session]);
 
   const handleSidebarSelectTab = useCallback((nextTab: TabId) => {
     if (nextTab === 'new') {
@@ -99,12 +112,13 @@ export default function App() {
       T: trainers,
       C: clusters,
       SUB: subjects,
+      LV: commonLeaves,
       sched,
       uid,
       H: history,
       ARC: archived,
     });
-  }, [schools, trainers, clusters, subjects, sched, uid, history, archived]);
+  }, [schools, trainers, clusters, subjects, commonLeaves, sched, uid, history, archived]);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -116,20 +130,25 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toastMsg]);
 
-  const resetApprovalsIfUnpublished = useCallback(
-    (nextEntries: ScheduleEntry[], prevSched: ScheduleState): ScheduleState => {
-      if (isSchedulePublished(prevSched)) {
-        return { ...prevSched, entries: nextEntries };
-      }
-      const clearedEntries = clearEntryApprovalDecisions(nextEntries);
+  const syncRowChangePreservingSiblings = useCallback(
+    (nextEntries: ScheduleEntry[], prevSched: ScheduleState, resetEntryIds: number[] = []): ScheduleState => {
+      const resetSet = new Set(resetEntryIds);
+      const updatedEntries =
+        resetSet.size > 0
+          ? nextEntries.map((entry) =>
+              resetSet.has(entry.id) ? clearEntryApprovalDecisions([entry])[0] : entry
+            )
+          : nextEntries;
+      const allPublished =
+        updatedEntries.length > 0 && updatedEntries.every((entry) => Boolean(entry.pub));
       return {
-        entries: clearedEntries,
-        appr: buildApprovals(clearedEntries, trainers),
-        fw: undefined,
-        pub: null,
+        ...prevSched,
+        entries: updatedEntries,
+        appr: syncApprovalItemsFromEntries(updatedEntries, prevSched.appr, trainers, schools),
+        pub: allPublished ? prevSched.pub ?? new Date().toLocaleString('en-IN') : null,
       };
     },
-    [trainers]
+    [schools, trainers]
   );
 
   // School actions
@@ -256,6 +275,64 @@ export default function App() {
     showToast(`Subject "${name}" removed`);
   };
 
+  // Common Leave actions
+  const formatLeaveRangeLabel = (fromDate: string, toDate: string) =>
+    fromDate === toDate
+      ? formatDisplayDate(fromDate)
+      : `${formatDisplayDate(fromDate)} – ${formatDisplayDate(toDate)}`;
+
+  const handleAddCommonLeave = (fromDate: string, toDate: string, reason: string): boolean => {
+    const cleanFrom = fromDate.trim();
+    const cleanTo = toDate.trim() || cleanFrom;
+    const cleanReason = reason.trim().replace(/\s+/g, ' ');
+    if (!cleanFrom || cleanTo < cleanFrom) return false;
+    const overlap = commonLeaves.find((l) => l.fromDate <= cleanTo && cleanFrom <= l.toDate);
+    if (overlap) {
+      showToast(`Overlaps with Common Leave (${formatLeaveRangeLabel(overlap.fromDate, overlap.toDate)})`);
+      return false;
+    }
+    const nextLeave: CommonLeave = {
+      id: `lv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      fromDate: cleanFrom,
+      toDate: cleanTo,
+      reason: cleanReason,
+    };
+    setCommonLeaves((prev) =>
+      [...prev, nextLeave].sort((a, b) => a.fromDate.localeCompare(b.fromDate) || a.toDate.localeCompare(b.toDate))
+    );
+    showToast(`Common leave added (${formatLeaveRangeLabel(cleanFrom, cleanTo)})`);
+    return true;
+  };
+
+  const handleEditCommonLeave = (id: string, fromDate: string, toDate: string, reason: string): boolean => {
+    const cleanFrom = fromDate.trim();
+    const cleanTo = toDate.trim() || cleanFrom;
+    const cleanReason = reason.trim().replace(/\s+/g, ' ');
+    if (!cleanFrom || cleanTo < cleanFrom) return false;
+    const overlap = commonLeaves.find((l) => l.id !== id && l.fromDate <= cleanTo && cleanFrom <= l.toDate);
+    if (overlap) {
+      showToast(`Overlaps with Common Leave (${formatLeaveRangeLabel(overlap.fromDate, overlap.toDate)})`);
+      return false;
+    }
+    setCommonLeaves((prev) =>
+      prev
+        .map((l) => (l.id === id ? { ...l, fromDate: cleanFrom, toDate: cleanTo, reason: cleanReason } : l))
+        .sort((a, b) => a.fromDate.localeCompare(b.fromDate) || a.toDate.localeCompare(b.toDate))
+    );
+    showToast(`Common leave updated (${formatLeaveRangeLabel(cleanFrom, cleanTo)})`);
+    return true;
+  };
+
+  const handleRemoveCommonLeave = (id: string) => {
+    const target = commonLeaves.find((l) => l.id === id);
+    setCommonLeaves((prev) => prev.filter((l) => l.id !== id));
+    showToast(
+      target
+        ? `Common leave removed (${formatLeaveRangeLabel(target.fromDate, target.toDate)})`
+        : 'Common leave removed'
+    );
+  };
+
   // Schedule actions
   const handleGenerate = ({
     fromDate,
@@ -283,6 +360,7 @@ export default function App() {
       history,
       currentSched: sched,
       startUid: uid,
+      commonLeaves,
     });
 
     if (res.archivedToAppend.length > 0) {
@@ -344,7 +422,8 @@ export default function App() {
       sched.entries,
       schools,
       trainers,
-      history
+      history,
+      commonLeaves
     );
     if (conflict) {
       showToast(conflict);
@@ -353,10 +432,7 @@ export default function App() {
 
     const nextEntries = [...sched.entries, candidate].sort((a, b) => a.date.localeCompare(b.date));
     setUid((u) => u + 1);
-    setSched((prev) => resetApprovalsIfUnpublished(nextEntries, prev));
-    if (isSchedulePublished(sched)) {
-      setHistory((prev) => [...prev, { school: school.id, trainer: trainerId, date, subject }]);
-    }
+    setSched((prev) => syncRowChangePreservingSiblings(nextEntries, prev));
     showToast('Training added');
     return true;
   };
@@ -373,14 +449,16 @@ export default function App() {
       sched.entries,
       schools,
       trainers,
-      history
+      history,
+      commonLeaves
     );
     if (conflict) {
       showToast(conflict);
       return false;
     }
 
-    if (isSchedulePublished(sched)) {
+    const wasPublished = isEntryPublished(target, sched);
+    if (wasPublished) {
       setHistory((prev) =>
         prev.map((h) =>
           h.school === target.school && h.trainer === target.trainer && h.date === target.date
@@ -393,20 +471,20 @@ export default function App() {
     const nextEntries = sched.entries
       .map((e) => (e.id === id ? { ...e, date: newDate, trainer: newTrainerId } : e))
       .sort((a, b) => a.date.localeCompare(b.date));
-    setSched((prev) => resetApprovalsIfUnpublished(nextEntries, prev));
+    setSched((prev) => syncRowChangePreservingSiblings(nextEntries, prev, wasPublished ? [] : [id]));
     showToast('Saved');
     return true;
   };
 
   const handleDeleteRow = (id: number) => {
     const target = sched.entries.find((e) => e.id === id);
-    if (target && isSchedulePublished(sched)) {
+    if (target && isEntryPublished(target, sched)) {
       setHistory((prev) =>
         prev.filter((h) => !(h.school === target.school && h.trainer === target.trainer && h.date === target.date))
       );
     }
     const nextEntries = sched.entries.filter((e) => e.id !== id);
-    setSched((prev) => resetApprovalsIfUnpublished(nextEntries, prev));
+    setSched((prev) => syncRowChangePreservingSiblings(nextEntries, prev));
     showToast('Training deleted');
   };
 
@@ -440,7 +518,7 @@ export default function App() {
 
   const handleUndoStatus = (id: number) => {
     const entry = [...archived, ...sched.entries].find((e) => e.id === id);
-    if (entry && entry.status === 'cancel' && isSchedulePublished(sched)) {
+    if (entry && entry.status === 'cancel' && isEntryPublished(entry, sched)) {
       const existsInH = history.some(
         (h) => h.school === entry.school && h.trainer === entry.trainer && h.date === entry.date
       );
@@ -476,7 +554,8 @@ export default function App() {
       sched.entries,
       schools,
       trainers,
-      history
+      history,
+      commonLeaves
     );
     if (conflict) {
       showToast(conflict);
@@ -485,7 +564,7 @@ export default function App() {
     const nextEntries = sched.entries
       .map((e) => (e.id === id ? { ...e, date: targetDate } : e))
       .sort((a, b) => a.date.localeCompare(b.date));
-    setSched((prev) => resetApprovalsIfUnpublished(nextEntries, prev));
+    setSched((prev) => syncRowChangePreservingSiblings(nextEntries, prev, isEntryPublished(entry, prev) ? [] : [id]));
     showToast('Training rescheduled');
   };
 
@@ -514,19 +593,32 @@ export default function App() {
         showToast(`${getTrainerName(trainers, z.trainer)} does not teach ${z.subject}`);
         return;
       }
-      const conflict = validateEntryPlacement(z, z.date, z.trainer, z.id, sim, schools, trainers, history);
+      const conflict = validateEntryPlacement(
+        z,
+        z.date,
+        z.trainer,
+        z.id,
+        sim,
+        schools,
+        trainers,
+        history,
+        commonLeaves
+      );
       if (conflict) {
         showToast(conflict);
         return;
       }
     }
 
-    setSched((prev) => resetApprovalsIfUnpublished(sim, prev));
+    const affectedIds = sim
+      .filter((z) => (z.route === a.route || z.route === b.route) && !isEntryPublished(z, sched))
+      .map((z) => z.id);
+    setSched((prev) => syncRowChangePreservingSiblings(sim, prev, affectedIds));
     showToast('Trainers swapped between the two clusters.');
   };
 
   // Approval actions
-  const handleForward = (stage: 'tr' | 'ao' | 'pub') => {
+  const handleForward = (stage: 'tr' | 'ao' | 'pub', entryIds?: number[]) => {
     const timestamp = new Date().toLocaleString('en-IN');
     if (stage === 'tr') {
       setSched((prev) => ({ ...prev, fw: { ...(prev.fw ?? {}), tr: timestamp } }));
@@ -534,13 +626,13 @@ export default function App() {
     } else if (stage === 'ao') {
       const overview = computeApprovalOverview(sched, schools, trainers);
       if (!overview.anyTrainerApprovedClasses) {
-        showToast('At least one trainer must approve a class before forwarding to AO.');
+        showToast('At least one trainer must approve a class before forwarding to Schools.');
         return;
       }
       setSched((prev) => ({ ...prev, fw: { ...(prev.fw ?? {}), ao: timestamp } }));
-      showToast('Forwarded to AO');
+      showToast('Forwarded to Schools');
     } else if (stage === 'pub') {
-      const res = publishSchedule({ sched, schools, trainers, timestamp });
+      const res = publishSchedule({ sched, schools, trainers, timestamp, entryIds });
       if (res.error) {
         showToast(res.error);
         return;
@@ -549,7 +641,7 @@ export default function App() {
       if (res.newHistoryEntries.length > 0) {
         setHistory((prev) => [...prev, ...res.newHistoryEntries]);
       }
-      showToast('Schedule published');
+      showToast(`${res.publishedNowCount} School-approved class${res.publishedNowCount === 1 ? '' : 'es'} published`);
     }
   };
 
@@ -578,15 +670,58 @@ export default function App() {
     return true;
   };
 
+  const handlePortalLoginSuccess = (nextSession: AuthSession) => {
+    setSession(nextSession);
+    if (nextSession.role === 'school') {
+      const name = schools.find((s) => s.id === nextSession.schoolId)?.name ?? 'School';
+      showToast(`Signed in as ${name}`);
+      setTab('app');
+    } else if (nextSession.role === 'trainer') {
+      const name = trainers.find((t) => t.id === nextSession.trainerId)?.name ?? 'Trainer';
+      showToast(`Signed in as ${name}`);
+      setTab('app');
+    } else {
+      showToast('Signed in as HQ Admin');
+      setTab('app');
+    }
+  };
+
   const allEntries = useMemo(() => [...archived, ...sched.entries], [archived, sched.entries]);
-  const pendingApprovalsCount = sched.appr.filter((a) => a.k !== 'fin' && a.st === 'Pending').length;
+  const approvalOverview = useMemo(
+    () => computeApprovalOverview(sched, schools, trainers),
+    [sched, schools, trainers]
+  );
+  const activeTrainerName =
+    session.role === 'trainer' && session.trainerId
+      ? trainers.find((t) => t.id === session.trainerId)?.name
+      : undefined;
+  const activeSchoolName =
+    session.role === 'school' && session.schoolId
+      ? schools.find((s) => s.id === session.schoolId)?.name
+      : undefined;
+  const sidebarPendingCount =
+    session.role === 'trainer'
+      ? (approvalOverview.trainerSummaries.find((s) => s.trainerId === session.trainerId)?.trainerPendingCount ?? 0)
+      : session.role === 'school'
+        ? computeSchoolApprovalOverview({
+            schoolId: session.schoolId ?? schools[0]?.id ?? 1,
+            sched,
+            schools,
+            trainers,
+          }).pendingSchoolReviewCount
+        : approvalOverview.readyToPublishCount > 0
+          ? approvalOverview.readyToPublishCount
+          : sched.appr.filter((a) => a.k !== 'fin' && a.st === 'Pending').length;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <Sidebar
         activeTab={tab}
         selectedYear={selectedYear}
-        pendingApprovalsCount={pendingApprovalsCount}
+        session={session}
+        trainerName={activeTrainerName}
+        schoolName={activeSchoolName}
+        pendingApprovalsCount={sidebarPendingCount}
         mobileOpen={mobileMenuOpen}
         onSelectTab={handleSidebarSelectTab}
         onCloseMobile={() => setMobileMenuOpen(false)}
@@ -598,95 +733,136 @@ export default function App() {
           scheduleTab={tab === 'new' ? scheduleWorkspaceTab : undefined}
           settingsTab={tab === 'new' && scheduleWorkspaceTab === 'settings' ? settingsTab : undefined}
           selectedYear={selectedYear}
+          session={session}
+          trainerName={activeTrainerName}
+          schoolName={activeSchoolName}
           darkMode={darkMode}
           onToggleTheme={() => setDarkMode((d) => !d)}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onOpenPortalLogin={() => setTab('portal')}
         />
 
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {tab === 'year' && (
-            <YearsView
-              selectedYear={selectedYear}
-              onSelectYear={(yr) => {
-                setSelectedYear(yr);
-                setTab('dash');
-              }}
-            />
-          )}
-
-          {tab === 'dash' && (
-            <DashboardView
-              schools={schools}
+          {tab === 'portal' ? (
+            <PortalLoginView
+              currentSession={session}
               trainers={trainers}
+              schools={schools}
               sched={sched}
-              today={today}
-              onNavigate={handleNavigate}
+              onLoginSuccess={handlePortalLoginSuccess}
+              onCancel={() => setTab(session.role === 'admin' ? 'dash' : 'app')}
             />
-          )}
-
-          {tab === 'new' && (
-            <ScheduleView
+          ) : session.role === 'school' ? (
+            <SchoolPortalView
+              schoolId={session.schoolId ?? schools[0]?.id ?? 1}
               schools={schools}
               trainers={trainers}
-              clusters={clusters}
-              subjects={subjects}
               sched={sched}
               archived={archived}
               today={today}
-              defaultFrom={defaultRange.from}
-              defaultTo={defaultRange.to}
-              warns={warns}
-              workspaceTab={scheduleWorkspaceTab}
-              settingsSubTab={settingsTab}
-              onChangeWorkspaceTab={setScheduleWorkspaceTab}
-              onChangeSettingsSubTab={setSettingsTab}
-              onSaveSchool={handleSaveSchool}
-              onCopyToAllSchools={handleCopySchoolToAll}
-              onImportSchools={handleImportSchools}
-              onSaveTrainer={handleSaveTrainer}
-              onImportTrainers={handleImportTrainers}
-              onAddCluster={handleAddCluster}
-              onEditCluster={handleEditCluster}
-              onRemoveCluster={handleRemoveCluster}
-              onAddSubject={handleAddSubject}
-              onEditSubject={handleEditSubject}
-              onRemoveSubject={handleRemoveSubject}
-              onGenerate={handleGenerate}
-              onDeleteAll={handleDeleteAll}
-              onAddManual={handleAddManual}
-              onSaveRow={handleSaveRow}
-              onDeleteRow={handleDeleteRow}
-              onMarkDone={handleMarkDone}
-              onCancelEntry={handleCancelEntry}
-              onUndoStatus={handleUndoStatus}
-              onDragMoveDate={handleDragMoveDate}
-              onDragSwapRouteTrainers={handleDragSwapRouteTrainers}
-              onPublishSchedule={() => handleForward('pub')}
-              onOpenApprovals={() => setTab('app')}
+              onDecideEntries={handleEntryApprovalDecision}
+              onSwitchAccount={() => setTab('portal')}
             />
-          )}
-
-          {tab === 'app' && (
-            <ApprovalView
+          ) : session.role === 'trainer' ? (
+            <TrainerPortalView
+              trainerId={session.trainerId ?? trainers[0]?.id ?? 1}
               sched={sched}
               schools={schools}
               trainers={trainers}
-              onForward={handleForward}
               onDecideEntries={handleEntryApprovalDecision}
-              onNavigate={setTab}
+              onSwitchAccount={() => setTab('portal')}
             />
-          )}
+          ) : (
+            <>
+              {tab === 'year' && (
+                <YearsView
+                  selectedYear={selectedYear}
+                  onSelectYear={(yr) => {
+                    setSelectedYear(yr);
+                    setTab('dash');
+                  }}
+                />
+              )}
 
-          {tab === 'rep' && (
-            <ReportsView
-              schools={schools}
-              trainers={trainers}
-              subjects={subjects}
-              allEntries={allEntries}
-              today={today}
-              onNavigate={setTab}
-              onToast={showToast}
-            />
+              {tab === 'dash' && (
+                <DashboardView
+                  schools={schools}
+                  trainers={trainers}
+                  sched={sched}
+                  today={today}
+                  onNavigate={handleNavigate}
+                />
+              )}
+
+              {tab === 'new' && (
+                <ScheduleView
+                  schools={schools}
+                  trainers={trainers}
+                  clusters={clusters}
+                  subjects={subjects}
+                  commonLeaves={commonLeaves}
+                  sched={sched}
+                  archived={archived}
+                  today={today}
+                  defaultFrom={defaultRange.from}
+                  defaultTo={defaultRange.to}
+                  warns={warns}
+                  workspaceTab={scheduleWorkspaceTab}
+                  settingsSubTab={settingsTab}
+                  onChangeWorkspaceTab={setScheduleWorkspaceTab}
+                  onChangeSettingsSubTab={setSettingsTab}
+                  onSaveSchool={handleSaveSchool}
+                  onCopyToAllSchools={handleCopySchoolToAll}
+                  onImportSchools={handleImportSchools}
+                  onSaveTrainer={handleSaveTrainer}
+                  onImportTrainers={handleImportTrainers}
+                  onAddCluster={handleAddCluster}
+                  onEditCluster={handleEditCluster}
+                  onRemoveCluster={handleRemoveCluster}
+                  onAddSubject={handleAddSubject}
+                  onEditSubject={handleEditSubject}
+                  onRemoveSubject={handleRemoveSubject}
+                  onAddCommonLeave={handleAddCommonLeave}
+                  onEditCommonLeave={handleEditCommonLeave}
+                  onRemoveCommonLeave={handleRemoveCommonLeave}
+                  onGenerate={handleGenerate}
+                  onDeleteAll={handleDeleteAll}
+                  onAddManual={handleAddManual}
+                  onSaveRow={handleSaveRow}
+                  onDeleteRow={handleDeleteRow}
+                  onMarkDone={handleMarkDone}
+                  onCancelEntry={handleCancelEntry}
+                  onUndoStatus={handleUndoStatus}
+                  onDragMoveDate={handleDragMoveDate}
+                  onDragSwapRouteTrainers={handleDragSwapRouteTrainers}
+                  onPublishSchedule={() => handleForward('pub')}
+                  onOpenApprovals={() => setTab('app')}
+                />
+              )}
+
+              {tab === 'app' && (
+                <ApprovalView
+                  sched={sched}
+                  schools={schools}
+                  trainers={trainers}
+                  onForward={handleForward}
+                  onPublishEntries={(entryIds) => handleForward('pub', entryIds)}
+                  onNavigate={setTab}
+                />
+              )}
+
+              {tab === 'rep' && (
+                <ReportsView
+                  schools={schools}
+                  trainers={trainers}
+                  subjects={subjects}
+                  allEntries={allEntries}
+                  today={today}
+                  onNavigate={setTab}
+                  onToast={showToast}
+                />
+              )}
+            </>
           )}
         </main>
       </div>

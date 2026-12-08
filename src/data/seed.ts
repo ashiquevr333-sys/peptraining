@@ -1,4 +1,13 @@
-import type { HistoryEntry, PepYear, ScheduleEntry, ScheduleState, School, SubjectCode, Trainer } from '../types/scheduler';
+import type {
+  CommonLeave,
+  HistoryEntry,
+  PepYear,
+  ScheduleEntry,
+  ScheduleState,
+  School,
+  SubjectCode,
+  Trainer,
+} from '../types/scheduler';
 import { addDays, getMonday, toIsoDate } from '../utils/dates';
 
 export const DEFAULT_SUBJECTS: SubjectCode[] = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'];
@@ -170,6 +179,7 @@ export interface PersistedPayload {
   T: Trainer[];
   C: string[];
   SUB?: SubjectCode[];
+  LV?: CommonLeave[];
   sched: ScheduleState;
   uid: number;
   H: HistoryEntry[];
@@ -188,6 +198,7 @@ export function loadPersistedState(): PersistedPayload {
     T: defaultTrainers,
     C: defaultClusters,
     SUB: defaultSubjects,
+    LV: [],
     sched: { entries: [], appr: [] },
     uid: 1,
     H: [],
@@ -251,11 +262,35 @@ export function loadPersistedState(): PersistedPayload {
           }
         : { entries: [], appr: [] };
 
+    const commonLeaves: CommonLeave[] = Array.isArray(parsed.LV)
+      ? parsed.LV.map((l, idx) => {
+          const raw = l as Partial<CommonLeave> & { date?: string };
+          const fromDate =
+            typeof raw?.fromDate === 'string' && raw.fromDate.trim()
+              ? raw.fromDate.trim()
+              : typeof raw?.date === 'string'
+                ? raw.date.trim()
+                : '';
+          const toDateRaw =
+            typeof raw?.toDate === 'string' && raw.toDate.trim() ? raw.toDate.trim() : fromDate;
+          const toDate = toDateRaw >= fromDate ? toDateRaw : fromDate;
+          return {
+            id: typeof raw?.id === 'string' && raw.id.trim() ? raw.id : `lv-${fromDate}-${idx}`,
+            fromDate,
+            toDate,
+            reason: typeof raw?.reason === 'string' ? raw.reason.trim() : '',
+          };
+        })
+          .filter((l) => Boolean(l.fromDate))
+          .sort((a, b) => a.fromDate.localeCompare(b.fromDate) || a.toDate.localeCompare(b.toDate))
+      : [];
+
     return {
       S: schools,
       T: trainers,
       C: clusters,
       SUB: subjects,
+      LV: commonLeaves,
       sched,
       uid: Number(parsed.uid) || 1,
       H: Array.isArray(parsed.H) ? parsed.H : [],

@@ -313,7 +313,7 @@ export function SchoolsView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-7">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7 xl:grid-cols-4">
               <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
                 <span>Next training after (days)</span>
                 <input
@@ -346,6 +346,18 @@ export function SchoolsView({
                   type="date"
                   value={editing.last || ''}
                   onChange={(e) => setEditing({ ...editing, last: e.target.value || null })}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <span>School portal PIN</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={editing.pin ?? ''}
+                  placeholder="Default: 1234"
+                  onChange={(e) => setEditing({ ...editing, pin: e.target.value.trim() || undefined })}
                   className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </label>

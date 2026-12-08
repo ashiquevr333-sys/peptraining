@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type {
+  CommonLeave,
   MonthFilterTab,
   ScheduleEntry,
   ScheduleFilters,
@@ -40,6 +41,7 @@ import {
   getTrainerName,
   getUniqueRoutes,
   isEntryCompleted,
+  isEntryPublished,
   isSchedulePublished,
   matchesScheduleFilters,
 } from '../utils/scheduler';
@@ -52,6 +54,7 @@ interface ScheduleViewProps {
   trainers: Trainer[];
   clusters: string[];
   subjects: SubjectCode[];
+  commonLeaves: CommonLeave[];
   sched: ScheduleState;
   archived: ScheduleEntry[];
   today: string;
@@ -73,6 +76,9 @@ interface ScheduleViewProps {
   onAddSubject: (name: string) => boolean;
   onEditSubject: (oldName: string, newName: string) => boolean;
   onRemoveSubject: (name: string) => void;
+  onAddCommonLeave: (fromDate: string, toDate: string, reason: string) => boolean;
+  onEditCommonLeave: (id: string, fromDate: string, toDate: string, reason: string) => boolean;
+  onRemoveCommonLeave: (id: string) => void;
   onGenerate: (params: { fromDate: string; toDate: string; subject: SubjectCode; routes: string[] }) => boolean;
   onDeleteAll: () => void;
   onAddManual: (params: { schoolId: number; date: string; subject: SubjectCode; trainerId: number }) => boolean;
@@ -94,6 +100,7 @@ export function ScheduleView({
   trainers,
   clusters,
   subjects,
+  commonLeaves,
   sched,
   archived,
   today,
@@ -115,6 +122,9 @@ export function ScheduleView({
   onAddSubject,
   onEditSubject,
   onRemoveSubject,
+  onAddCommonLeave,
+  onEditCommonLeave,
+  onRemoveCommonLeave,
   onGenerate,
   onDeleteAll,
   onAddManual,
@@ -164,11 +174,10 @@ export function ScheduleView({
   const allEntries = [...archived, ...sched.entries].sort((a, b) => a.date.localeCompare(b.date));
   const published = isSchedulePublished(sched);
   const approvalOverview = computeApprovalOverview(sched, schools, trainers);
-  const canPublish =
-    sched.entries.length > 0 &&
-    !published &&
-    approvalOverview.allClassesTrainerApproved &&
-    approvalOverview.allClassesAoApproved;
+  const approvalRowById = new Map(
+    approvalOverview.trainerSummaries.flatMap((t) => t.classes.map((c) => [c.entry.id, c]))
+  );
+  const canPublish = approvalOverview.readyToPublishCount > 0;
 
   // Compute month list & resolved month selection
   const months = [...new Set(allEntries.map((e) => e.date.slice(0, 7)))];
@@ -254,10 +263,10 @@ export function ScheduleView({
             </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               {workspaceTab === 'settings'
-                ? 'Manage school schedules, cluster names, subjects, bulk Excel imports, and trainer assignments.'
-                : sched.entries.length > 0
-                  ? `${sched.entries.length} trainings in the current schedule${published ? ' · Published' : ''}`
-                  : 'No schedule created yet. Generate an automated schedule or add trainings manually.'}
+                ? 'Manage school schedules, cluster names, subjects, common leaves, bulk Excel imports, and trainer assignments.'
+                  : sched.entries.length > 0
+                    ? `${sched.entries.length} trainings in the current schedule · ${approvalOverview.publishedClassesCount}/${approvalOverview.totalClasses} published · ${approvalOverview.publishPendingCount} pending`
+                    : 'No schedule created yet. Generate an automated schedule or add trainings manually.'}
             </p>
           </div>
 
@@ -357,21 +366,25 @@ export function ScheduleView({
               {published ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Official training schedule published on {sched.pub}</span>
+                  <span>
+                    All {approvalOverview.totalClasses} classes published ({approvalOverview.publishedClassesCount}/
+                    {approvalOverview.totalClasses})
+                  </span>
                 </span>
               ) : canPublish ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
-                    Trainer ({approvalOverview.classesTrainerApproved}/{approvalOverview.totalClasses}) &amp; AO (
-                    {approvalOverview.classesAoApproved}/{approvalOverview.totalClasses}) approvals received. Ready to
-                    publish.
+                    Published: {approvalOverview.publishedClassesCount} / {approvalOverview.totalClasses} · Pending:{' '}
+                    {approvalOverview.publishPendingCount} · {approvalOverview.readyToPublishCount} School-approved
+                    ready to publish
                   </span>
                 </span>
               ) : (
                 <span className="text-slate-600 tabular-nums dark:text-slate-400">
-                  Approvals required to publish: Trainer {approvalOverview.classesTrainerApproved}/
-                  {approvalOverview.totalClasses} · AO {approvalOverview.classesAoApproved}/
+                  Published: {approvalOverview.publishedClassesCount} / {approvalOverview.totalClasses} · Pending:{' '}
+                  {approvalOverview.publishPendingCount} · Trainer {approvalOverview.classesTrainerApproved}/
+                  {approvalOverview.totalClasses} · School {approvalOverview.classesAoApproved}/
                   {approvalOverview.totalClasses}
                   {approvalOverview.classesTrainerRejected + approvalOverview.classesAoRejected > 0
                     ? ` · ${approvalOverview.classesTrainerRejected + approvalOverview.classesAoRejected} rejected`
@@ -382,19 +395,28 @@ export function ScheduleView({
 
             <div className="flex flex-wrap items-center gap-2">
               {published ? (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 tabular-nums dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Published</span>
+                  <span>Published ({approvalOverview.publishedClassesCount}/{approvalOverview.totalClasses})</span>
                 </span>
               ) : canPublish ? (
-                <button
-                  type="button"
-                  onClick={onPublishSchedule}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
-                >
-                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Publish schedule</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={onOpenApprovals}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-600 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    Approval details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onPublishSchedule}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
+                  >
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Publish School approved ({approvalOverview.readyToPublishCount})</span>
+                  </button>
+                </>
               ) : (
                 <>
                   <button
@@ -407,11 +429,11 @@ export function ScheduleView({
                   <button
                     type="button"
                     disabled
-                    title="Available once all Trainer and AO approvals are completed"
+                    title="Available as soon as schools approve classes"
                     className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-slate-200 px-4 py-2 text-xs font-semibold text-slate-500 whitespace-nowrap dark:bg-slate-800 dark:text-slate-500"
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Publish schedule</span>
+                    <span>Publish School approved (0)</span>
                   </button>
                 </>
               )}
@@ -428,6 +450,7 @@ export function ScheduleView({
           trainers={trainers}
           clusters={clusters}
           subjects={subjects}
+          commonLeaves={commonLeaves}
           entries={allEntries}
           onSaveSchool={onSaveSchool}
           onCopyToAll={onCopyToAllSchools}
@@ -440,6 +463,9 @@ export function ScheduleView({
           onAddSubject={onAddSubject}
           onEditSubject={onEditSubject}
           onRemoveSubject={onRemoveSubject}
+          onAddCommonLeave={onAddCommonLeave}
+          onEditCommonLeave={onEditCommonLeave}
+          onRemoveCommonLeave={onRemoveCommonLeave}
           embedded
         />
       ) : (
@@ -1145,18 +1171,30 @@ export function ScheduleView({
                                               </button>
                                             </div>
                                           ) : (
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                setCancellingRowId(entry.id);
-                                                setCancelReason('');
-                                                setConfirmDeleteRowId(null);
-                                              }}
-                                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                                            >
-                                              <XCircle className="h-3 w-3" aria-hidden="true" />
-                                              <span>Cancel</span>
-                                            </button>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                              {isEntryPublished(entry, sched) ? (
+                                                <StatusBadge status="Published" />
+                                              ) : approvalRowById.get(entry.id)?.aoDecision.st === 'Approved' ? (
+                                                <StatusBadge status="Approved" />
+                                              ) : approvalRowById.get(entry.id)?.trDecision.st === 'Rejected' ||
+                                                approvalRowById.get(entry.id)?.aoDecision.st === 'Rejected' ? (
+                                                <StatusBadge status="Rejected" />
+                                              ) : (
+                                                <StatusBadge status="Pending" />
+                                              )}
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setCancellingRowId(entry.id);
+                                                  setCancelReason('');
+                                                  setConfirmDeleteRowId(null);
+                                                }}
+                                                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                              >
+                                                <XCircle className="h-3 w-3" aria-hidden="true" />
+                                                <span>Cancel</span>
+                                              </button>
+                                            </div>
                                           )}
                                         </td>
                                       </tr>

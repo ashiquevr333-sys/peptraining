@@ -1,6 +1,7 @@
-import { BookOpen, MapPin, School as SchoolIcon, Users } from 'lucide-react';
-import type { ScheduleEntry, School, SettingsTabId, SubjectCode, Trainer } from '../types/scheduler';
+import { BookOpen, CalendarOff, MapPin, School as SchoolIcon, Users } from 'lucide-react';
+import type { CommonLeave, ScheduleEntry, School, SettingsTabId, SubjectCode, Trainer } from '../types/scheduler';
 import { ClustersView } from './ClustersView';
+import { CommonLeavesView } from './CommonLeavesView';
 import { SchoolsView } from './SchoolsView';
 import { SubjectsView } from './SubjectsView';
 import { TrainersView } from './TrainersView';
@@ -12,6 +13,7 @@ interface SettingsViewProps {
   trainers: Trainer[];
   clusters: string[];
   subjects: SubjectCode[];
+  commonLeaves: CommonLeave[];
   entries: ScheduleEntry[];
   onSaveSchool: (updated: School) => void;
   onCopyToAll: (source: School) => void;
@@ -24,6 +26,9 @@ interface SettingsViewProps {
   onAddSubject: (name: string) => boolean;
   onEditSubject: (oldName: string, newName: string) => boolean;
   onRemoveSubject: (name: string) => void;
+  onAddCommonLeave: (fromDate: string, toDate: string, reason: string) => boolean;
+  onEditCommonLeave: (id: string, fromDate: string, toDate: string, reason: string) => boolean;
+  onRemoveCommonLeave: (id: string) => void;
   embedded?: boolean;
 }
 
@@ -34,6 +39,7 @@ export function SettingsView({
   trainers,
   clusters,
   subjects,
+  commonLeaves,
   entries,
   onSaveSchool,
   onCopyToAll,
@@ -46,6 +52,9 @@ export function SettingsView({
   onAddSubject,
   onEditSubject,
   onRemoveSubject,
+  onAddCommonLeave,
+  onEditCommonLeave,
+  onRemoveCommonLeave,
   embedded = false,
 }: SettingsViewProps) {
   const tabs: { id: SettingsTabId; label: string; count: number; icon: typeof SchoolIcon }[] = [
@@ -53,6 +62,7 @@ export function SettingsView({
     { id: 'trainers', label: 'Trainer settings', count: trainers.length, icon: Users },
     { id: 'clusters', label: 'Cluster Name', count: clusters.length, icon: MapPin },
     { id: 'subjects', label: 'Subjects', count: subjects.length, icon: BookOpen },
+    { id: 'leaves', label: 'Common Leave', count: commonLeaves.length, icon: CalendarOff },
   ];
 
   const activeLabel =
@@ -62,7 +72,9 @@ export function SettingsView({
         ? 'Trainer settings'
         : activeSubTab === 'clusters'
           ? 'Cluster Name'
-          : 'Subjects';
+          : activeSubTab === 'subjects'
+            ? 'Subjects'
+            : 'Common Leave';
 
   return (
     <div className="space-y-6">
@@ -70,7 +82,7 @@ export function SettingsView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Settings</h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Manage preschool schedules, cluster names, subjects, sessions, and trainer configurations.
+            Manage preschool schedules, cluster names, subjects, common leaves, sessions, and trainer configurations.
           </p>
         </div>
       )}
@@ -142,7 +154,7 @@ export function SettingsView({
             onRemoveCluster={onRemoveCluster}
             embedded
           />
-        ) : (
+        ) : activeSubTab === 'subjects' ? (
           <SubjectsView
             subjects={subjects}
             trainers={trainers}
@@ -150,6 +162,15 @@ export function SettingsView({
             onAddSubject={onAddSubject}
             onEditSubject={onEditSubject}
             onRemoveSubject={onRemoveSubject}
+            embedded
+          />
+        ) : (
+          <CommonLeavesView
+            commonLeaves={commonLeaves}
+            entries={entries}
+            onAddLeave={onAddCommonLeave}
+            onEditLeave={onEditCommonLeave}
+            onRemoveLeave={onRemoveCommonLeave}
             embedded
           />
         )}

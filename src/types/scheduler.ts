@@ -18,6 +18,7 @@ export interface School {
   last: string | null;
   cls: string[];
   ses: SchoolSession[];
+  pin?: string;
 }
 
 export type PayType = 'session' | 'salary';
@@ -31,6 +32,7 @@ export interface Trainer {
   avd: number[];
   pt: PayType;
   amt: number;
+  pin?: string;
 }
 
 export type EntryStatus = 'done' | 'cancel' | undefined;
@@ -51,6 +53,7 @@ export interface ScheduleEntry {
   cdate?: string;
   trAppr?: EntryApprovalDecision;
   aoAppr?: EntryApprovalDecision;
+  pub?: string;
 }
 
 export type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
@@ -88,9 +91,24 @@ export interface HistoryEntry {
   subject: SubjectCode;
 }
 
-export type TabId = 'year' | 'dash' | 'new' | 'app' | 'rep';
+export type UserRole = 'admin' | 'trainer' | 'school';
+
+export interface AuthSession {
+  role: UserRole;
+  trainerId?: number;
+  schoolId?: number;
+}
+
+export interface CommonLeave {
+  id: string;
+  fromDate: string;
+  toDate: string;
+  reason: string;
+}
+
+export type TabId = 'year' | 'dash' | 'new' | 'app' | 'rep' | 'portal';
 export type ScheduleWorkspaceTab = 'planner' | 'settings';
-export type SettingsTabId = 'schools' | 'trainers' | 'clusters' | 'subjects';
+export type SettingsTabId = 'schools' | 'trainers' | 'clusters' | 'subjects' | 'leaves';
 export type MonthFilterTab = 'sch' | 'today' | 'all' | 'done' | 'cancel';
 export type ReportKind = 'date' | 'school' | 'trainer' | 'subject';
 

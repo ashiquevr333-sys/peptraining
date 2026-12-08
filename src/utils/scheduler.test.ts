@@ -198,3 +198,45 @@ test('approval status and monthly payment report compute correctly', () => {
   assert.equal(report.rows[1].amount, 35000);
   assert.equal(report.totalAmount, 38000);
 });
+
+test('common leave date ranges are blocked in validateEntryPlacement and skipped in generateSchedule', () => {
+  const schools = createInitialSchools();
+  const trainers = createInitialTrainers();
+  const leaves = [{ id: 'lv1', fromDate: '2026-12-08', toDate: '2026-12-10', reason: 'Festival Break' }];
+
+  const entry = {
+    id: 1,
+    vid: 'v1',
+    school: 1,
+    route: schools[0].route,
+    date: '2026-12-07',
+    trainer: 1,
+  };
+
+  for (const blockedDate of ['2026-12-08', '2026-12-09', '2026-12-10']) {
+    const errLeave = validateEntryPlacement(entry, blockedDate, 1, null, [], schools, trainers, [], leaves);
+    assert.match(errLeave ?? '', /Common Leave \(Festival Break\)/);
+  }
+  assert.equal(validateEntryPlacement(entry, '2026-12-11', 1, null, [], schools, trainers, [], leaves), null);
+
+  const cluster1 = 'Kozhikode - East (Koduvally)';
+  const res = generateSchedule({
+    fromDate: '2026-12-07',
+    toDate: '2026-12-19',
+    subject: 'P1',
+    selectedRoutes: [cluster1],
+    schools,
+    trainers,
+    history: [],
+    currentSched: { entries: [], appr: [] },
+    startUid: 1,
+    commonLeaves: leaves,
+  });
+
+  assert.equal(res.entries.length, schools.filter((s) => s.route === cluster1).length);
+  assert.equal(
+    res.entries.some((e) => e.date >= '2026-12-08' && e.date <= '2026-12-10'),
+    false
+  );
+});
+

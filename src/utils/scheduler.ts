@@ -1,5 +1,6 @@
 import type {
   ApprovalItem,
+  CommonLeave,
   HistoryEntry,
   ReportFilters,
   ReportKind,
@@ -39,12 +40,18 @@ export function validateEntryPlacement(
   entries: ScheduleEntry[],
   schools: School[],
   trainers: Trainer[],
-  history: HistoryEntry[]
+  history: HistoryEntry[],
+  commonLeaves: CommonLeave[] = []
 ): string | null {
   const school = schools.find((s) => s.id === entry.school);
   const trainer = trainers.find((t) => t.id === trainerId);
   if (!school) return 'Selected school not found';
   if (!trainer) return 'Selected trainer not found';
+
+  const leaveMatch = commonLeaves.find((l) => l.fromDate <= date && date <= l.toDate);
+  if (leaveMatch) {
+    return `${formatDisplayDate(date)} is a Common Leave${leaveMatch.reason ? ` (${leaveMatch.reason})` : ''}`;
+  }
 
   const others = entries.filter((x) => x.id !== skipId);
   const othersExcludingSameVisit = others.filter(
@@ -104,18 +111,32 @@ export function buildApprovals(entries: ScheduleEntry[], trainers: Trainer[]): A
       label: `Trainer approval: ${getTrainerName(trainers, id)}`,
       st: 'Pending' as const,
     })),
-    { k: 'ao', label: 'AO approval', st: 'Pending' as const },
+    { k: 'ao', label: 'School approval', st: 'Pending' as const },
     { k: 'fin', label: 'Final approval', st: 'Pending' as const },
   ];
 }
 
-export function isSchedulePublished(sched: ScheduleState): boolean {
-  if (!sched.appr.length || !sched.pub) return false;
-  return sched.appr.filter((a) => a.k !== 'fin').every((a) => a.st === 'Approved');
+export function isEntryPublished(
+  entry: ScheduleEntry,
+  sched: Pick<ScheduleState, 'entries' | 'appr' | 'pub'>
+): boolean {
+  if (entry.pub) return true;
+  if (sched.pub && !sched.entries.some((e) => Boolean(e.pub))) {
+    return sched.appr.filter((a) => a.k !== 'fin').every((a) => a.st === 'Approved');
+  }
+  return false;
 }
 
-export function getOverallApprovalStatus(sched: ScheduleState): 'Published' | 'Rejected' | 'Pending' {
+export function isSchedulePublished(sched: ScheduleState): boolean {
+  if (!sched.entries.length) {
+    return Boolean(sched.appr.length && sched.pub && sched.appr.filter((a) => a.k !== 'fin').every((a) => a.st === 'Approved'));
+  }
+  return sched.entries.every((e) => isEntryPublished(e, sched));
+}
+
+export function getOverallApprovalStatus(sched: ScheduleState): 'Published' | 'Partial Publish' | 'Rejected' | 'Pending' {
   if (isSchedulePublished(sched)) return 'Published';
+  if (sched.entries.some((e) => isEntryPublished(e, sched))) return 'Partial Publish';
   if (sched.appr.some((a) => a.st === 'Rejected')) return 'Rejected';
   return 'Pending';
 }
@@ -138,17 +159,31 @@ export function generateSchedule(params: {
   history: HistoryEntry[];
   currentSched: ScheduleState;
   startUid: number;
+  commonLeaves?: CommonLeave[];
 }): GenerateScheduleResult {
-  const { fromDate, toDate, subject, selectedRoutes, schools, trainers, history, currentSched, startUid } = params;
+  const {
+    fromDate,
+    toDate,
+    subject,
+    selectedRoutes,
+    schools,
+    trainers,
+    history,
+    currentSched,
+    startUid,
+    commonLeaves = [],
+  } = params;
   const entries: ScheduleEntry[] = [];
   const warns: string[] = [];
   let uid = startUid;
   let vc = 1;
 
   const routes = getUniqueRoutes(schools).filter((r) => selectedRoutes.includes(r));
+  const isLeaveDay = (iso: string) => commonLeaves.some((l) => l.fromDate <= iso && iso <= l.toDate);
   const days: string[] = [];
   for (let d = parseIsoDate(fromDate); toIsoDate(d) <= toDate; d = addDays(d, 1)) {
-    if (d.getDay() !== 0) days.push(toIsoDate(d));
+    const iso = toIsoDate(d);
+    if (d.getDay() !== 0 && !isLeaveDay(iso)) days.push(iso);
   }
 
   const cursor: Record<number, number> = {};
@@ -184,7 +219,19 @@ export function generateSchedule(params: {
             date: days[i + k],
             trainer: trainer.id,
           };
-          if (validateEntryPlacement(candidate, candidate.date, trainer.id, null, existing.concat(plan, got), schools, trainers, history)) {
+          if (
+            validateEntryPlacement(
+              candidate,
+              candidate.date,
+              trainer.id,
+              null,
+              existing.concat(plan, got),
+              schools,
+              trainers,
+              history,
+              commonLeaves
+            )
+          ) {
             break;
           }
           got.push(candidate);

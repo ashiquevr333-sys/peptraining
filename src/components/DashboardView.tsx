@@ -59,7 +59,7 @@ export function DashboardView({ schools, trainers, sched, today, onNavigate }: D
     {
       key: 'app',
       title: 'Review and approve',
-      desc: 'Trainers, AO approval and publish',
+      desc: 'Trainers, school approval and publish',
       tab: 'app',
       done: published,
       action: 'Open',

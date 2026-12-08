@@ -1,11 +1,23 @@
-import { useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronRight, Send, X, XCircle } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  LogIn,
+  Search,
+  Send,
+  X,
+  XCircle,
+} from 'lucide-react';
 import type { ScheduleState, School, TabId, Trainer } from '../types/scheduler';
 import {
-  canPublishSchedule,
   computeApprovalOverview,
+  computeSchoolApprovalCards,
+  matchesDateFilter,
   type AoApprovalStageStatus,
   type ClassApprovalRow,
+  type SchoolApprovalCardSummary,
   type TrainerApprovalStageStatus,
   type TrainerApprovalSummary,
 } from '../utils/approvals';
@@ -18,12 +30,14 @@ interface ApprovalViewProps {
   schools: School[];
   trainers: Trainer[];
   onForward: (stage: 'tr' | 'ao' | 'pub') => void;
-  onDecideEntries: (entryIds: number[], stage: 'tr' | 'ao', decision: 'Approved' | 'Rejected', remarks: string) => boolean;
+  onPublishEntries?: (entryIds: number[]) => void;
   onNavigate: (tab: TabId) => void;
 }
 
 type TrainerFilter = 'all' | 'approved' | 'unapproved' | 'rejected';
+type SchoolFilter = 'all' | 'approved' | 'pending' | 'rejected';
 type ClassFilter = 'all' | 'approved' | 'unapproved' | 'rejected';
+type ApprovalSheetTab = 'trainer' | 'school';
 
 function TrainerStageBadge({ summary }: { summary: TrainerApprovalSummary }) {
   const status: TrainerApprovalStageStatus = summary.trainerStatus;
@@ -59,12 +73,19 @@ function TrainerStageBadge({ summary }: { summary: TrainerApprovalSummary }) {
   return <StatusBadge status="Pending" />;
 }
 
-function AoStageBadge({ summary }: { summary: TrainerApprovalSummary }) {
+function AoStageBadge({
+  summary,
+}: {
+  summary: Pick<
+    TrainerApprovalSummary,
+    'aoStatus' | 'aoApprovedCount' | 'aoPendingCount' | 'totalClasses' | 'aoRejectedCount' | 'trainerApprovedCount'
+  >;
+}) {
   const status: AoApprovalStageStatus = summary.aoStatus;
   if (status === 'Waiting') {
     return (
       <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-        AO: Waiting
+        School: Waiting
       </span>
     );
   }
@@ -73,7 +94,7 @@ function AoStageBadge({ summary }: { summary: TrainerApprovalSummary }) {
       <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 whitespace-nowrap dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>
-          AO: Approved ({summary.aoApprovedCount}/{summary.totalClasses})
+          School: Approved ({summary.aoApprovedCount}/{summary.totalClasses})
         </span>
       </span>
     );
@@ -82,20 +103,20 @@ function AoStageBadge({ summary }: { summary: TrainerApprovalSummary }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 whitespace-nowrap dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-300">
         <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>AO: Rejected ({summary.aoRejectedCount})</span>
+        <span>School: Rejected ({summary.aoRejectedCount})</span>
       </span>
     );
   }
   if (status === 'Partial') {
     return (
       <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 whitespace-nowrap dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-300">
-        AO: {summary.aoApprovedCount}/{summary.trainerApprovedCount} ready
+        School: {summary.aoApprovedCount}/{summary.trainerApprovedCount} approved
       </span>
     );
   }
   return (
     <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 whitespace-nowrap dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
-      AO: Pending ({summary.aoPendingCount})
+      School: Pending ({summary.aoPendingCount})
     </span>
   );
 }
@@ -105,26 +126,28 @@ export function ApprovalView({
   schools,
   trainers,
   onForward,
-  onDecideEntries,
+  onPublishEntries,
   onNavigate,
 }: ApprovalViewProps) {
-  const [remarksByTrainer, setRemarksByTrainer] = useState<Record<number, string>>({});
-  const [aoRemarksByTrainer, setAoRemarksByTrainer] = useState<Record<number, string>>({});
+  const [activeSheet, setActiveSheet] = useState<ApprovalSheetTab>('trainer');
   const [trainerFilter, setTrainerFilter] = useState<TrainerFilter>('all');
+  const [schoolFilter, setSchoolFilter] = useState<SchoolFilter>('all');
+  const [schoolSearch, setSchoolSearch] = useState('');
+  const [schoolTrainerFilter, setSchoolTrainerFilter] = useState<number | 'all'>('all');
+  const [dateFilter, setDateFilter] = useState('');
   const [selectedTrainerId, setSelectedTrainerId] = useState<number | null>(null);
+  const [selectedSchoolCardKey, setSelectedSchoolCardKey] = useState<string | null>(null);
   const [classFilterByTrainer, setClassFilterByTrainer] = useState<Record<number, ClassFilter>>({});
-  const [rejectingTarget, setRejectingTarget] = useState<{ entryId: number; stage: 'tr' | 'ao' } | null>(null);
-  const [rejectingReason, setRejectingReason] = useState('');
-  const detailPanelRef = useRef<HTMLDivElement | null>(null);
 
   const overview = useMemo(() => computeApprovalOverview(sched, schools, trainers), [sched, schools, trainers]);
+  const schoolCards = useMemo(() => computeSchoolApprovalCards(sched, schools, trainers), [sched, schools, trainers]);
 
   if (!sched.appr.length && !sched.entries.length) {
     return (
       <section className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h1 className="text-lg font-bold text-slate-900 dark:text-white">Approval workflow</h1>
+        <h1 className="text-lg font-bold text-slate-900 dark:text-white">Approval &amp; Publish status</h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Generate a training schedule first to start trainer and AO approvals before publishing.
+          Generate a training schedule first, then Trainers and Schools approve via Portal Login before publishing.
         </p>
         <button
           type="button"
@@ -140,29 +163,54 @@ export function ApprovalView({
   const fw = sched.fw ?? {};
   const aoItem = sched.appr.find((a) => a.k === 'ao');
   const published = isSchedulePublished(sched);
-  const canPublish = canPublishSchedule(sched, schools, trainers);
   const overall = getOverallApprovalStatus(sched);
 
   const filteredTrainers = overview.trainerSummaries.filter((t) => {
-    if (trainerFilter === 'approved') return t.trainerStatus === 'Approved';
-    if (trainerFilter === 'unapproved') return t.trainerStatus !== 'Approved';
-    if (trainerFilter === 'rejected') return t.trainerRejectedCount > 0 || t.aoRejectedCount > 0;
+    if (trainerFilter === 'approved' && t.trainerStatus !== 'Approved') return false;
+    if (trainerFilter === 'unapproved' && t.trainerStatus === 'Approved') return false;
+    if (trainerFilter === 'rejected' && t.trainerRejectedCount === 0 && t.aoRejectedCount === 0) return false;
     return true;
+  });
+
+  const schoolCardsApprovedCount = schoolCards.filter((c) => c.aoStatus === 'Approved').length;
+  const schoolCardsPendingCount = schoolCards.filter((c) => c.aoStatus !== 'Approved' && c.aoRejectedCount === 0).length;
+  const schoolCardsRejectedCount = schoolCards.filter((c) => c.aoRejectedCount > 0).length;
+
+  const trimmedSchoolSearch = schoolSearch.trim().toLowerCase();
+  const filteredSchoolCards: SchoolApprovalCardSummary[] = schoolCards.filter((c) => {
+    if (schoolFilter === 'approved' && c.aoStatus !== 'Approved') return false;
+    if (schoolFilter === 'pending' && (c.aoStatus === 'Approved' || c.aoRejectedCount > 0)) return false;
+    if (schoolFilter === 'rejected' && c.aoRejectedCount === 0) return false;
+    if (schoolTrainerFilter !== 'all' && c.trainerId !== schoolTrainerFilter) return false;
+    if (trimmedSchoolSearch) {
+      const hay = `${c.schoolName} ${c.trainerName} ${c.route} ${c.subjectLabel} ${c.classesLabel}`.toLowerCase();
+      if (!hay.includes(trimmedSchoolSearch)) return false;
+    }
+    return matchesDateFilter({
+      dateFilter,
+      dateFilterMode: 'all',
+      fromIso: c.fromIso,
+      toIso: c.toIso,
+      approvedIsoDates: [c.aoApprovedIsoDate, c.trainerApprovedIsoDate].filter(Boolean),
+    });
   });
 
   const selectedTrainerSummary =
     overview.trainerSummaries.find((t) => t.trainerId === selectedTrainerId) ?? null;
 
-  const handleToggleTrainerInspect = (trainerId: number) => {
-    setSelectedTrainerId((prev) => {
-      const next = prev === trainerId ? null : trainerId;
-      if (next !== null) {
-        window.requestAnimationFrame(() => {
-          detailPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        });
-      }
-      return next;
-    });
+  const selectedSchoolCard =
+    schoolCards.find((c) => c.key === selectedSchoolCardKey) ?? null;
+
+  const handleOpenTrainerDetails = (trainerId: number) => {
+    setSelectedSchoolCardKey(null);
+    setSelectedTrainerId(trainerId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenSchoolDetails = (cardKey: string) => {
+    setSelectedTrainerId(null);
+    setSelectedSchoolCardKey(cardKey);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const filterClasses = (rows: ClassApprovalRow[], filter: ClassFilter) => {
@@ -172,84 +220,676 @@ export function ApprovalView({
     return rows;
   };
 
-  const handleConfirmEntryReject = () => {
-    if (!rejectingTarget) return;
-    const ok = onDecideEntries([rejectingTarget.entryId], rejectingTarget.stage, 'Rejected', rejectingReason);
-    if (ok) {
-      setRejectingTarget(null);
-      setRejectingReason('');
-    }
-  };
+  if (selectedSchoolCard) {
+    const schoolRejections = selectedSchoolCard.rejectionNotes.filter((n) => n.stage === 'AO');
+    const trainerRejections = selectedSchoolCard.rejectionNotes.filter((n) => n.stage === 'Trainer');
+
+    return (
+      <div className="space-y-5" id="school-approval-details-page">
+        {/* Top Back Navigation Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setSelectedSchoolCardKey(null)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to 2. School approval status</span>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedSchoolCard.readyToPublishCount > 0 && onPublishEntries && (
+              <button
+                type="button"
+                onClick={() => onPublishEntries(selectedSchoolCard.readyToPublishEntryIds)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Publish ({selectedSchoolCard.readyToPublishCount})</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate('portal')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Open Portal Login</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Dedicated School Header & Summary Card */}
+        <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 p-5 sm:px-6 dark:border-slate-800">
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                {selectedSchoolCard.schoolName}
+              </h1>
+              <p className="mt-1 text-xs text-slate-600 tabular-nums dark:text-slate-400">
+                {selectedSchoolCard.route} · Subject: {selectedSchoolCard.subjectLabel} · Trainer:{' '}
+                {selectedSchoolCard.trainerName}
+              </p>
+            </div>
+            <AoStageBadge summary={selectedSchoolCard} />
+          </div>
+
+          <div className="grid grid-cols-2 divide-y divide-slate-200 sm:grid-cols-5 sm:divide-y-0 sm:divide-x dark:divide-slate-800">
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total classes</p>
+              <p className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums dark:text-white">
+                {selectedSchoolCard.totalClasses}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">School approved</p>
+              <p className="mt-0.5 text-lg font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
+                {selectedSchoolCard.aoApprovedCount}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Pending review</p>
+              <p className="mt-0.5 text-lg font-bold text-amber-700 tabular-nums dark:text-amber-400">
+                {selectedSchoolCard.aoPendingCount + selectedSchoolCard.aoWaitingForTrainerCount}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Rejected</p>
+              <p className="mt-0.5 text-lg font-bold text-rose-700 tabular-nums dark:text-rose-400">
+                {selectedSchoolCard.aoRejectedCount + selectedSchoolCard.trainerRejectedCount}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Published</p>
+              <p className="mt-0.5 text-lg font-bold text-indigo-700 tabular-nums dark:text-indigo-400">
+                {selectedSchoolCard.publishedCount} / {selectedSchoolCard.totalClasses}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Full Details & Dates Card */}
+        <section className="rounded-xl border border-slate-200 bg-white p-5 sm:px-6 dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">School training &amp; approval details</h2>
+
+          <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 text-xs sm:grid-cols-2">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">School Name</dt>
+              <dd className="text-right font-semibold text-slate-900 dark:text-white">
+                {selectedSchoolCard.schoolName}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Trainer Name</dt>
+              <dd className="text-right font-semibold text-slate-900 dark:text-white">
+                {selectedSchoolCard.trainerName}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Training Date (From – To)</dt>
+              <dd className="text-right font-semibold text-slate-900 tabular-nums dark:text-white">
+                {selectedSchoolCard.fromDate} – {selectedSchoolCard.toDate}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Session</dt>
+              <dd className="text-right font-medium text-slate-800 dark:text-slate-200">
+                {selectedSchoolCard.sessionsLabel}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Class</dt>
+              <dd className="text-right font-medium text-slate-800 dark:text-slate-200">
+                {selectedSchoolCard.classesLabel}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Time</dt>
+              <dd className="text-right font-medium text-slate-800 tabular-nums dark:text-slate-200">
+                {selectedSchoolCard.timeRange}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Schedule Sent Date</dt>
+              <dd className="text-right font-medium text-slate-800 tabular-nums dark:text-slate-200">
+                {fw.ao || fw.tr || 'Not sent'}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Approved Date</dt>
+              <dd
+                className={`text-right tabular-nums ${
+                  selectedSchoolCard.aoApprovedLastTime
+                    ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                    : 'font-medium text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {selectedSchoolCard.aoApprovedLastTime || 'Pending'}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Trainer Approved Date</dt>
+              <dd className="text-right font-medium text-slate-800 tabular-nums dark:text-slate-200">
+                {selectedSchoolCard.trainerApprovedLastTime || 'Pending'}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Rejected Date</dt>
+              <dd
+                className={`text-right tabular-nums ${
+                  selectedSchoolCard.aoRejectedLastTime
+                    ? 'font-semibold text-rose-700 dark:text-rose-400'
+                    : 'font-medium text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {selectedSchoolCard.aoRejectedLastTime || '—'}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Approved Status</dt>
+              <dd
+                className={`text-right font-semibold tabular-nums ${
+                  selectedSchoolCard.aoStatus === 'Approved'
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : selectedSchoolCard.aoStatus === 'Partial'
+                      ? 'text-indigo-700 dark:text-indigo-300'
+                      : selectedSchoolCard.aoStatus === 'Pending'
+                        ? 'text-amber-700 dark:text-amber-400'
+                        : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {selectedSchoolCard.approvedStatusLabel}
+              </dd>
+            </div>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <dt className="font-medium text-slate-500 dark:text-slate-400">Rejected Status</dt>
+              <dd
+                className={`text-right font-semibold tabular-nums ${
+                  selectedSchoolCard.aoRejectedCount > 0 || selectedSchoolCard.trainerRejectedCount > 0
+                    ? 'text-rose-700 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                {selectedSchoolCard.rejectedStatusLabel}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* Session-by-session Table */}
+        <section className="rounded-xl border border-slate-200 bg-white overflow-hidden dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-950/50">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Session-by-session schedule</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 dark:border-slate-800 dark:bg-slate-950/30 dark:text-slate-400">
+                  <th className="px-4 py-3 font-semibold">Session</th>
+                  <th className="px-4 py-3 font-semibold">Class</th>
+                  <th className="px-4 py-3 font-semibold">Time</th>
+                  <th className="px-4 py-3 font-semibold">Training Date</th>
+                  <th className="px-4 py-3 font-semibold">Subject</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                {selectedSchoolCard.sessionDetails.map((ses) => (
+                  <tr key={`${ses.entryId}-${ses.sessionNumber}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                    <td className="px-4 py-3 font-semibold text-indigo-700 whitespace-nowrap dark:text-indigo-300">
+                      {ses.label}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{ses.classesLabel}</td>
+                    <td className="px-4 py-3 whitespace-nowrap tabular-nums text-slate-700 dark:text-slate-200">
+                      {ses.timeRange}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap tabular-nums font-medium text-slate-900 dark:text-white">
+                      {ses.formattedDate}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{ses.subject}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {(schoolRejections.length > 0 || trainerRejections.length > 0) && (
+          <section className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-200">
+            <h2 className="font-bold">Rejection reasons</h2>
+            <ul className="mt-2 space-y-1">
+              {schoolRejections.map((note) => (
+                <li key={`ao-${note.entryId}`} className="tabular-nums">
+                  <span className="font-semibold">School rejected</span> ({formatDisplayDate(note.date)}) — &ldquo;
+                  {note.reason}&rdquo;
+                </li>
+              ))}
+              {trainerRejections.map((note) => (
+                <li key={`tr-${note.entryId}`} className="tabular-nums">
+                  <span className="font-semibold">Trainer rejected</span> ({formatDisplayDate(note.date)}) — &ldquo;
+                  {note.reason}&rdquo;
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  if (selectedTrainerSummary) {
+    const activeClassFilter = classFilterByTrainer[selectedTrainerSummary.trainerId] ?? 'all';
+    const visibleClasses = filterClasses(selectedTrainerSummary.classes, activeClassFilter);
+    const readyEntryIds = selectedTrainerSummary.classes
+      .filter((c) => !c.published && c.aoReady && c.aoDecision.st === 'Approved')
+      .map((c) => c.entry.id);
+
+    return (
+      <div className="space-y-5" id="class-by-class-details-page">
+        {/* Top Back Navigation Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setSelectedTrainerId(null)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to 1. Trainer &amp; class approvals</span>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {readyEntryIds.length > 0 && onPublishEntries && (
+              <button
+                type="button"
+                onClick={() => onPublishEntries(readyEntryIds)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Publish ({readyEntryIds.length})</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate('portal')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Open Portal Login</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Dedicated Trainer Header & KPI Summary Card */}
+        <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 p-5 sm:px-6 dark:border-slate-800">
+            <div className="min-w-0">
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Class-by-class details: {selectedTrainerSummary.trainerName}
+              </h1>
+              <p className="mt-1 text-xs text-slate-600 tabular-nums dark:text-slate-400">
+                Dates: {selectedTrainerSummary.dateRange} · Subjects: {selectedTrainerSummary.subjectsLabel} · Time:{' '}
+                {selectedTrainerSummary.timeRange}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <TrainerStageBadge summary={selectedTrainerSummary} />
+              <AoStageBadge summary={selectedTrainerSummary} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 divide-y divide-slate-200 sm:grid-cols-5 sm:divide-y-0 sm:divide-x dark:divide-slate-800">
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total classes</p>
+              <p className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums dark:text-white">
+                {selectedTrainerSummary.totalClasses}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Trainer approved</p>
+              <p className="mt-0.5 text-lg font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
+                {selectedTrainerSummary.trainerApprovedCount}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Trainer pending</p>
+              <p className="mt-0.5 text-lg font-bold text-amber-700 tabular-nums dark:text-amber-400">
+                {selectedTrainerSummary.trainerPendingCount}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Rejected</p>
+              <p className="mt-0.5 text-lg font-bold text-rose-700 tabular-nums dark:text-rose-400">
+                {selectedTrainerSummary.trainerRejectedCount + selectedTrainerSummary.aoRejectedCount}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Published</p>
+              <p className="mt-0.5 text-lg font-bold text-indigo-700 tabular-nums dark:text-indigo-400">
+                {selectedTrainerSummary.publishedCount} / {selectedTrainerSummary.totalClasses}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Class-by-class Details Table Card */}
+        <section className="rounded-xl border border-slate-200 bg-white overflow-hidden dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-950/50">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Assigned classes breakdown</h2>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                Schedule Sent Date: {fw.tr || 'Not sent'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+              {(
+                [
+                  { id: 'all', label: `All (${selectedTrainerSummary.totalClasses})` },
+                  { id: 'approved', label: `Approved (${selectedTrainerSummary.trainerApprovedCount})` },
+                  { id: 'unapproved', label: `Not approved (${selectedTrainerSummary.trainerUnapprovedCount})` },
+                  { id: 'rejected', label: `Rejected (${selectedTrainerSummary.trainerRejectedCount})` },
+                ] as { id: ClassFilter; label: string }[]
+              ).map((cf) => (
+                <button
+                  key={cf.id}
+                  type="button"
+                  onClick={() =>
+                    setClassFilterByTrainer((prev) => ({
+                      ...prev,
+                      [selectedTrainerSummary.trainerId]: cf.id,
+                    }))
+                  }
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    activeClassFilter === cf.id
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                  }`}
+                >
+                  {cf.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 dark:border-slate-800 dark:bg-slate-950/30 dark:text-slate-400">
+                  <th className="px-4 py-3 font-semibold">Date, Subject &amp; Time</th>
+                  <th className="px-4 py-3 font-semibold">School &amp; Cluster</th>
+                  <th className="px-4 py-3 font-semibold">Trainer approval</th>
+                  <th className="px-4 py-3 font-semibold">School approval</th>
+                  <th className="px-4 py-3 font-semibold">Publish status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                {visibleClasses.map((row) => (
+                  <tr key={row.entry.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                    <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                      <p className="font-semibold text-slate-900 dark:text-white">{formatDisplayDate(row.entry.date)}</p>
+                      <p className="text-slate-500 dark:text-slate-400">
+                        {row.entry.subject} · {row.entry.sessions} sess · {row.timeSlot}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-slate-900 dark:text-white">{row.schoolName}</p>
+                      <p className="text-slate-500 dark:text-slate-400">{row.entry.route}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={row.trDecision.st} />
+                      {row.trDecision.time && (
+                        <p className="mt-1 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                          {row.trDecision.st === 'Rejected' ? 'Rejected' : 'Approved'}: {row.trDecision.time}
+                        </p>
+                      )}
+                      {row.trDecision.st === 'Rejected' && (
+                        <p className="mt-1 font-medium text-rose-700 dark:text-rose-300">
+                          Reason: {row.trDecision.rem || 'No reason provided'}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {!row.aoReady ? (
+                        <span className="text-slate-400 dark:text-slate-500">Waiting for trainer</span>
+                      ) : (
+                        <>
+                          <StatusBadge status={row.aoDecision.st} />
+                          {row.aoDecision.time && (
+                            <p className="mt-1 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                              {row.aoDecision.st === 'Rejected' ? 'Rejected' : 'Approved'}: {row.aoDecision.time}
+                            </p>
+                          )}
+                          {row.aoDecision.st === 'Rejected' && (
+                            <p className="mt-1 font-medium text-rose-700 dark:text-rose-300">
+                              Reason: {row.aoDecision.rem || 'No reason provided'}
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {row.published ? (
+                        <div>
+                          <StatusBadge status="Published" />
+                          {row.publishTime && (
+                            <p className="mt-1 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                              {row.publishTime}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {row.aoDecision.st === 'Approved' ? 'Ready to publish' : 'Pending'}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {visibleClasses.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                      No classes match this filter.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       {/* Header & Overview Box */}
-      <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5 sm:px-6 dark:border-slate-800">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Approval workflow</h1>
+      <section
+        id="approval-publish-status-box"
+        className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5 sm:px-6 lg:flex-nowrap dark:border-slate-800">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Approval &amp; Publish status
+            </h1>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Review trainer &amp; class approvals, track AO sign-off per trainer, and inspect rejection reasons before
-              publishing.
+              {activeSheet === 'trainer'
+                ? 'Track Trainer approvals and pending classes alongside overall publish progress.'
+                : 'Review School approvals and publish School-approved classes progressively.'}
             </p>
           </div>
-          <StatusBadge status={overall} />
-        </div>
-
-        <div className="grid grid-cols-1 divide-y divide-slate-200 sm:grid-cols-2 xl:grid-cols-4 xl:divide-y-0 sm:divide-x dark:divide-slate-800">
-          <div className="p-4 sm:px-6">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Trainers approved</p>
-            <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums dark:text-white">
-              {overview.trainersFullyApproved} / {overview.totalTrainers}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-              {overview.trainersPartial} partial · {overview.trainersPending} pending · {overview.trainersRejected} rejected
-            </p>
-          </div>
-
-          <div className="p-4 sm:px-6">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Trainer class approvals</p>
-            <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums dark:text-white">
-              {overview.classesTrainerApproved} / {overview.totalClasses}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-              {overview.classesTrainerPending} pending · {overview.classesTrainerRejected} rejected
-            </p>
-          </div>
-
-          <div className="p-4 sm:px-6">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">AO approval progress</p>
-            <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums dark:text-white">
-              {overview.classesAoApproved} / {overview.totalClasses}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-              {overview.classesAoPendingReview} ready for AO · {overview.classesTrainerUnapproved} waiting for trainer
-            </p>
-          </div>
-
-          <div className="p-4 sm:px-6">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Rejected classes</p>
-            <p
-              className={`mt-1 text-xl font-bold tabular-nums ${
-                overview.classesTrainerRejected + overview.classesAoRejected > 0
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-slate-900 dark:text-white'
-              }`}
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigate('portal')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-300"
             >
-              {overview.classesTrainerRejected + overview.classesAoRejected}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-              {overview.classesTrainerRejected} by trainer · {overview.classesAoRejected} by AO
-            </p>
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Open Portal Login</span>
+            </button>
+            <StatusBadge status={overall} />
           </div>
         </div>
+
+        {activeSheet === 'trainer' ? (
+          <div className="grid grid-cols-1 divide-y divide-slate-200 sm:grid-cols-2 sm:divide-y-0 sm:divide-x dark:divide-slate-800">
+            <div className="p-4 sm:px-6">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                1. Trainer approval status
+              </p>
+              <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums dark:text-white">
+                {overview.classesTrainerApproved} / {overview.totalClasses}{' '}
+                <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">approved</span>
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                <span className="font-semibold text-amber-700 dark:text-amber-400">
+                  {overview.classesTrainerPending} pending
+                </span>
+                {' for trainer approval'}
+                {overview.classesTrainerRejected > 0 ? ` · ${overview.classesTrainerRejected} rejected` : ''}
+                {' · '}
+                {overview.trainersFullyApproved}/{overview.totalTrainers} trainers done (
+                {overview.trainersPending + overview.trainersPartial} pending)
+              </p>
+            </div>
+
+            <div className="p-4 sm:px-6">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">2. Publish status</p>
+              <p className="mt-1 text-xl font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
+                {overview.publishedClassesCount} / {overview.totalClasses}{' '}
+                <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">published</span>
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                <span className="font-semibold text-amber-700 dark:text-amber-400">
+                  {overview.publishPendingCount} remaining
+                </span>{' '}
+                to publish
+                {overview.readyToPublishCount > 0 ? ` · ${overview.readyToPublishCount} School-approved ready` : ''}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 divide-y divide-slate-200 sm:grid-cols-3 sm:divide-y-0 sm:divide-x dark:divide-slate-800">
+            <div className="p-4 sm:px-6">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">1. School approval</p>
+              <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums dark:text-white">
+                {overview.classesAoApproved} / {overview.totalClasses}{' '}
+                <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">approved</span>
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                {schoolCardsApprovedCount}/{schoolCards.length} school batches approved
+                {overview.classesAoRejected > 0 ? ` · ${overview.classesAoRejected} School rejected` : ''}
+              </p>
+            </div>
+
+            <div className="p-4 sm:px-6">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">2. Pending approval</p>
+              <p className="mt-1 text-xl font-bold text-amber-700 tabular-nums dark:text-amber-400">
+                {Math.max(0, overview.totalClasses - overview.classesAoApproved - overview.classesAoRejected)} /{' '}
+                {overview.totalClasses}{' '}
+                <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">pending</span>
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                {overview.classesAoPendingReview} ready for School ·{' '}
+                {Math.max(
+                  0,
+                  overview.totalClasses -
+                    overview.classesAoApproved -
+                    overview.classesAoRejected -
+                    overview.classesAoPendingReview
+                )}{' '}
+                waiting trainer
+              </p>
+            </div>
+
+            <div className="p-4 sm:px-6">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">3. Publish status</p>
+              <p className="mt-1 text-xl font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
+                {overview.publishedClassesCount} / {overview.totalClasses}{' '}
+                <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">published</span>
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                <span className="font-semibold text-amber-700 dark:text-amber-400">
+                  {overview.publishPendingCount} remaining
+                </span>{' '}
+                to publish
+                {overview.readyToPublishCount > 0 ? ` · ${overview.readyToPublishCount} School-approved ready` : ''}
+              </p>
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* Stage 1: Trainer Boxes */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">1. Trainer &amp; class approvals</h2>
+      {/* Two-Sheet Switcher: 1. Trainer & class approvals | 2. School approval status */}
+      <div className="space-y-4">
+        <div
+          role="tablist"
+          aria-label="Approval sheets"
+          className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="approval-sheet-tab-trainer"
+            aria-selected={activeSheet === 'trainer'}
+            aria-controls="approval-sheet-panel-trainer"
+            onClick={() => setActiveSheet('trainer')}
+            className={`-mb-px inline-flex items-center gap-2 rounded-t-lg border border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              activeSheet === 'trainer'
+                ? 'border-slate-200 border-b-indigo-600 bg-white text-indigo-700 dark:border-slate-800 dark:border-b-indigo-400 dark:bg-slate-900 dark:text-indigo-300'
+                : 'border-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white'
+            }`}
+          >
+            <span>1. Trainer &amp; class approvals</span>
+            <span
+              className={`text-xs font-medium tabular-nums ${
+                activeSheet === 'trainer'
+                  ? 'text-indigo-600 dark:text-indigo-300'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              {overview.classesTrainerApproved}/{overview.totalClasses}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="approval-sheet-tab-school"
+            aria-selected={activeSheet === 'school'}
+            aria-controls="approval-sheet-panel-school"
+            onClick={() => setActiveSheet('school')}
+            className={`-mb-px inline-flex items-center gap-2 rounded-t-lg border border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              activeSheet === 'school'
+                ? 'border-slate-200 border-b-indigo-600 bg-white text-indigo-700 dark:border-slate-800 dark:border-b-indigo-400 dark:bg-slate-900 dark:text-indigo-300'
+                : 'border-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white'
+            }`}
+          >
+            <span>2. School approval status</span>
+            <span
+              className={`text-xs font-medium tabular-nums ${
+                activeSheet === 'school'
+                  ? 'text-indigo-600 dark:text-indigo-300'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              {overview.classesAoApproved}/{overview.totalClasses}
+            </span>
+          </button>
+        </div>
+
+        {/* Sheet 1: Trainer Boxes */}
+        {activeSheet === 'trainer' && (
+          <section
+            role="tabpanel"
+            id="approval-sheet-panel-trainer"
+            aria-labelledby="approval-sheet-tab-trainer"
+            className="space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  1. Trainer &amp; class approvals
+                </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Select a trainer box to inspect approved, pending, and rejected classes with reasons.
             </p>
@@ -303,11 +943,6 @@ export function ApprovalView({
         {/* Box Grid */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filteredTrainers.map((summary) => {
-            const isSelected = selectedTrainerId === summary.trainerId;
-            const trainerRemark = remarksByTrainer[summary.trainerId] ?? '';
-            const pendingIds = summary.classes
-              .filter((c) => c.trDecision.st === 'Pending')
-              .map((c) => c.entry.id);
             const approvedPct = summary.totalClasses
               ? Math.round((summary.trainerApprovedCount / summary.totalClasses) * 100)
               : 0;
@@ -318,11 +953,7 @@ export function ApprovalView({
             return (
               <article
                 key={summary.trainerId}
-                className={`flex flex-col justify-between rounded-xl border bg-white p-4 transition-colors dark:bg-slate-900 ${
-                  isSelected
-                    ? 'border-indigo-500 ring-2 ring-indigo-500/15 dark:border-indigo-500'
-                    : 'border-slate-200 dark:border-slate-800'
-                }`}
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-colors dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="space-y-3">
                   {/* Box Header */}
@@ -332,7 +963,7 @@ export function ApprovalView({
                         {summary.trainerName}
                       </h3>
                       <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-                        {summary.totalClasses} {summary.totalClasses === 1 ? 'class' : 'classes'} assigned
+                        {summary.totalClasses} assigned · {summary.publishedCount}/{summary.totalClasses} published
                       </p>
                     </div>
                     <TrainerStageBadge summary={summary} />
@@ -341,12 +972,39 @@ export function ApprovalView({
                   {/* AO status badge row */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <AoStageBadge summary={summary} />
-                    {summary.trainerLastTime && (
-                      <span className="text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-                        Updated {summary.trainerLastTime}
-                      </span>
-                    )}
                   </div>
+
+                  {/* Schedule sent & decision dates */}
+                  <dl className="grid grid-cols-1 gap-1 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-[11px] dark:border-slate-800 dark:bg-slate-950/40">
+                    <div className="flex items-center justify-between gap-2">
+                      <dt className="font-medium text-slate-500 dark:text-slate-400">Schedule Sent Date</dt>
+                      <dd className="font-medium text-slate-800 tabular-nums dark:text-slate-200">
+                        {fw.tr || 'Not sent'}
+                      </dd>
+                    </div>
+                    {summary.trainerApprovedLastTime && (
+                      <div className="flex items-center justify-between gap-2">
+                        <dt className="font-medium text-slate-500 dark:text-slate-400">Approved Date</dt>
+                        <dd className="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                          {summary.trainerApprovedLastTime}
+                        </dd>
+                      </div>
+                    )}
+                    {summary.trainerRejectedLastTime && (
+                      <div className="flex items-center justify-between gap-2">
+                        <dt className="font-medium text-slate-500 dark:text-slate-400">Rejected Date</dt>
+                        <dd className="font-semibold text-rose-700 tabular-nums dark:text-rose-400">
+                          {summary.trainerRejectedLastTime}
+                        </dd>
+                      </div>
+                    )}
+                    {!summary.trainerApprovedLastTime && !summary.trainerRejectedLastTime && (
+                      <div className="flex items-center justify-between gap-2">
+                        <dt className="font-medium text-slate-500 dark:text-slate-400">Approved / Rejected Date</dt>
+                        <dd className="font-medium text-slate-500 tabular-nums dark:text-slate-400">Pending</dd>
+                      </div>
+                    )}
+                  </dl>
 
                   {/* 3-cell class breakdown strip */}
                   <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-lg border border-slate-200 bg-slate-50/70 text-center dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950/40">
@@ -401,79 +1059,25 @@ export function ApprovalView({
                       </ul>
                     </div>
                   )}
-
-                  {/* Quick Trainer-Level Actions for pending classes */}
-                  {fw.tr && !published && pendingIds.length > 0 && (
-                    <div className="space-y-2 pt-1">
-                      <input
-                        type="text"
-                        value={trainerRemark}
-                        onChange={(e) =>
-                          setRemarksByTrainer((prev) => ({ ...prev, [summary.trainerId]: e.target.value }))
-                        }
-                        placeholder="Remarks (required to reject)"
-                        aria-label={`Trainer remarks for ${summary.trainerName}`}
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      />
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (onDecideEntries(pendingIds, 'tr', 'Approved', trainerRemark)) {
-                              setRemarksByTrainer((prev) => ({ ...prev, [summary.trainerId]: '' }));
-                            }
-                          }}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {pendingIds.length < summary.totalClasses
-                              ? `Approve pending (${pendingIds.length})`
-                              : `Approve all (${pendingIds.length})`}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (onDecideEntries(pendingIds, 'tr', 'Rejected', trainerRemark)) {
-                              setRemarksByTrainer((prev) => ({ ...prev, [summary.trainerId]: '' }));
-                            }
-                          }}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
-                        >
-                          <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {pendingIds.length < summary.totalClasses ? `Reject (${pendingIds.length})` : 'Reject'}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {/* Box Footer */}
                 <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
                   <span className="text-[11px] font-medium text-slate-500 tabular-nums dark:text-slate-400">
-                    {summary.trainerPendingCount === 0
-                      ? 'All classes decided'
-                      : `${summary.trainerPendingCount} pending decision`}
+                    {summary.readyToPublishCount > 0
+                      ? `${summary.readyToPublishCount} ready to publish`
+                      : summary.trainerPendingCount === 0
+                        ? 'All classes decided'
+                        : `${summary.trainerPendingCount} pending trainer`}
                   </span>
                   <button
                     type="button"
-                    onClick={() => handleToggleTrainerInspect(summary.trainerId)}
-                    aria-expanded={isSelected}
+                    onClick={() => handleOpenTrainerDetails(summary.trainerId)}
                     aria-label={`Inspect classes for ${summary.trainerName}`}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-                      isSelected
-                        ? 'bg-indigo-600 text-white hover:bg-indigo-700'
-                        : 'text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/50'
-                    }`}
+                    className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 whitespace-nowrap dark:text-indigo-400 dark:hover:bg-indigo-950/50"
                   >
-                    <span>{isSelected ? 'Hide classes' : `View classes (${summary.totalClasses})`}</span>
-                    <ChevronRight
-                      className={`h-3.5 w-3.5 transition-transform ${isSelected ? 'rotate-90' : ''}`}
-                      aria-hidden="true"
-                    />
+                    <span>View classes ({summary.totalClasses})</span>
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </article>
@@ -486,414 +1090,291 @@ export function ApprovalView({
             No trainers match this approval filter.
           </div>
         )}
+          </section>
+        )}
 
-        {/* Selected Trainer Class-by-Class Detail Box */}
-        {selectedTrainerSummary && (
-          <div
-            ref={detailPanelRef}
-            className="rounded-xl border border-indigo-200 bg-white overflow-hidden dark:border-indigo-900/60 dark:bg-slate-900"
+        {/* Sheet 2: School-wise Approval Status Boxes */}
+        {activeSheet === 'school' && (
+          <section
+            role="tabpanel"
+            id="approval-sheet-panel-school"
+            aria-labelledby="approval-sheet-tab-school"
+            className="space-y-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-950/50">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Class-by-class details: {selectedTrainerSummary.trainerName}
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-                  {selectedTrainerSummary.totalClasses} total · {selectedTrainerSummary.trainerApprovedCount} approved ·{' '}
-                  {selectedTrainerSummary.trainerPendingCount} pending · {selectedTrainerSummary.trainerRejectedCount}{' '}
-                  rejected
-                </p>
-              </div>
+            {(fw.tr || overview.anyTrainerApprovedClasses || overview.classesAoApproved > 0) && aoItem ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                      2. School approval status
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      School-wise training dates, sessions, classes, time windows, and School approval or rejection
+                      details.
+                    </p>
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap items-center gap-1 rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
-                  {(
-                    [
-                      { id: 'all', label: `All (${selectedTrainerSummary.totalClasses})` },
-                      { id: 'approved', label: `Approved (${selectedTrainerSummary.trainerApprovedCount})` },
-                      { id: 'unapproved', label: `Not approved (${selectedTrainerSummary.trainerUnapprovedCount})` },
-                      { id: 'rejected', label: `Rejected (${selectedTrainerSummary.trainerRejectedCount})` },
-                    ] as { id: ClassFilter; label: string }[]
-                  ).map((cf) => {
-                    const activeClassFilter = classFilterByTrainer[selectedTrainerSummary.trainerId] ?? 'all';
-                    return (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {fw.ao ? (
+                      <span className="text-xs font-medium text-emerald-700 tabular-nums dark:text-emerald-400">
+                        Forwarded {fw.ao}
+                      </span>
+                    ) : overview.anyTrainerApprovedClasses ? (
                       <button
-                        key={cf.id}
                         type="button"
-                        onClick={() =>
-                          setClassFilterByTrainer((prev) => ({
-                            ...prev,
-                            [selectedTrainerSummary.trainerId]: cf.id,
-                          }))
-                        }
-                        className={`rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                          activeClassFilter === cf.id
+                        onClick={() => onForward('ao')}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap"
+                      >
+                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Forward to Schools ({overview.classesTrainerApproved} ready)</span>
+                      </button>
+                    ) : (
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        Waiting for at least one trainer to approve
+                      </span>
+                    )}
+
+                    {!published && overview.readyToPublishCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onForward('pub')}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
+                      >
+                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Publish School approved ({overview.readyToPublishCount})</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Sheet 2 Filters: Search, Trainer dropdown, Date filter, and Status tabs */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="relative">
+                      <Search
+                        className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="search"
+                        value={schoolSearch}
+                        onChange={(e) => setSchoolSearch(e.target.value)}
+                        placeholder="Search school, trainer, class..."
+                        aria-label="Search school approvals"
+                        className="w-56 rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      />
+                    </div>
+
+                    <select
+                      value={schoolTrainerFilter}
+                      onChange={(e) =>
+                        setSchoolTrainerFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))
+                      }
+                      aria-label="Filter by trainer"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    >
+                      <option value="all">All trainers ({overview.totalTrainers})</option>
+                      {overview.trainerSummaries.map((t) => (
+                        <option key={t.trainerId} value={t.trainerId}>
+                          {t.trainerName}
+                        </option>
+                      ))}
+                    </select>
+
+                    <div className="relative flex items-center">
+                      <Calendar
+                        className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        type="date"
+                        value={dateFilter}
+                        onChange={(e) => setDateFilter(e.target.value)}
+                        aria-label="Filter school cards by date"
+                        className="rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                    </div>
+
+                    {dateFilter && (
+                      <button
+                        type="button"
+                        onClick={() => setDateFilter('')}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Reset date</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+                    {(
+                      [
+                        { id: 'all', label: `All (${schoolCards.length})` },
+                        { id: 'approved', label: `Approved (${schoolCardsApprovedCount})` },
+                        { id: 'pending', label: `Pending (${schoolCardsPendingCount})` },
+                        { id: 'rejected', label: `Rejected (${schoolCardsRejectedCount})` },
+                      ] as { id: SchoolFilter; label: string }[]
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setSchoolFilter(f.id)}
+                        className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                          schoolFilter === f.id
                             ? 'bg-indigo-600 text-white'
                             : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                         }`}
                       >
-                        {cf.label}
+                        {f.label}
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setSelectedTrainerId(null)}
-                  aria-label="Close class details"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            {(() => {
-              const activeClassFilter = classFilterByTrainer[selectedTrainerSummary.trainerId] ?? 'all';
-              const visibleClasses = filterClasses(selectedTrainerSummary.classes, activeClassFilter);
-              return (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50/50 text-slate-500 dark:border-slate-800 dark:bg-slate-950/30 dark:text-slate-400">
-                        <th className="px-4 py-2.5 font-semibold">Date &amp; Subject</th>
-                        <th className="px-4 py-2.5 font-semibold">School &amp; Cluster</th>
-                        <th className="px-4 py-2.5 font-semibold">Trainer approval</th>
-                        <th className="px-4 py-2.5 font-semibold">AO approval</th>
-                        {fw.tr && !published && <th className="px-4 py-2.5 font-semibold text-right">Actions</th>}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                      {visibleClasses.map((row) => {
-                        const isRejectingTr =
-                          rejectingTarget?.entryId === row.entry.id && rejectingTarget.stage === 'tr';
-                        const isRejectingAo =
-                          rejectingTarget?.entryId === row.entry.id && rejectingTarget.stage === 'ao';
-
-                        return (
-                          <tr key={row.entry.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
-                            <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">
-                              <p className="font-semibold text-slate-900 dark:text-white">
-                                {formatDisplayDate(row.entry.date)}
-                              </p>
-                              <p className="text-slate-500 dark:text-slate-400">
-                                {row.entry.subject} · {row.entry.sessions} sess
-                              </p>
-                            </td>
-                            <td className="px-4 py-2.5">
-                              <p className="font-medium text-slate-900 dark:text-white">{row.schoolName}</p>
-                              <p className="text-slate-500 dark:text-slate-400">{row.entry.route}</p>
-                            </td>
-                            <td className="px-4 py-2.5">
-                              <StatusBadge status={row.trDecision.st} />
-                              {row.trDecision.time && (
-                                <p className="mt-1 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-                                  {row.trDecision.time}
-                                </p>
-                              )}
-                              {row.trDecision.st === 'Rejected' && (
-                                <p className="mt-1 font-medium text-rose-700 dark:text-rose-300">
-                                  Reason: {row.trDecision.rem || 'No reason provided'}
-                                </p>
-                              )}
-                            </td>
-                            <td className="px-4 py-2.5">
-                              {!row.aoReady ? (
-                                <span className="text-slate-400 dark:text-slate-500">Waiting for trainer</span>
-                              ) : (
-                                <>
-                                  <StatusBadge status={row.aoDecision.st} />
-                                  {row.aoDecision.time && (
-                                    <p className="mt-1 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-                                      {row.aoDecision.time}
-                                    </p>
-                                  )}
-                                  {row.aoDecision.st === 'Rejected' && (
-                                    <p className="mt-1 font-medium text-rose-700 dark:text-rose-300">
-                                      Reason: {row.aoDecision.rem || 'No reason provided'}
-                                    </p>
-                                  )}
-                                </>
-                              )}
-                            </td>
-                            {fw.tr && !published && (
-                              <td className="px-4 py-2.5 text-right">
-                                <div className="flex flex-col items-end gap-1.5">
-                                  {row.trDecision.st === 'Pending' ||
-                                  (fw.ao && row.aoReady && row.aoDecision.st === 'Pending') ? (
-                                    <div className="flex flex-wrap justify-end gap-1.5">
-                                      {row.trDecision.st === 'Pending' && (
-                                        <>
-                                          <button
-                                            type="button"
-                                            onClick={() => onDecideEntries([row.entry.id], 'tr', 'Approved', '')}
-                                            className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
-                                          >
-                                            Approve class
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setRejectingTarget({ entryId: row.entry.id, stage: 'tr' });
-                                              setRejectingReason('');
-                                            }}
-                                            className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
-                                          >
-                                            Reject class
-                                          </button>
-                                        </>
-                                      )}
-                                      {fw.ao && row.aoReady && row.aoDecision.st === 'Pending' && (
-                                        <>
-                                          <button
-                                            type="button"
-                                            onClick={() => onDecideEntries([row.entry.id], 'ao', 'Approved', '')}
-                                            className="rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 whitespace-nowrap"
-                                          >
-                                            AO Approve
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setRejectingTarget({ entryId: row.entry.id, stage: 'ao' });
-                                              setRejectingReason('');
-                                            }}
-                                            className="rounded-md border border-rose-200 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 whitespace-nowrap dark:border-rose-900/60 dark:text-rose-300"
-                                          >
-                                            AO Reject
-                                          </button>
-                                        </>
-                                      )}
-                                    </div>
-                                  ) : (
-                                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                                      Locked
-                                    </span>
-                                  )}
-
-                                  {(isRejectingTr || isRejectingAo) && (
-                                    <div className="mt-1 flex flex-wrap items-center justify-end gap-1.5">
-                                      <input
-                                        type="text"
-                                        value={rejectingReason}
-                                        onChange={(e) => setRejectingReason(e.target.value)}
-                                        placeholder={`${isRejectingAo ? 'AO' : 'Trainer'} rejection reason...`}
-                                        aria-label={`Rejection reason for ${row.schoolName}`}
-                                        className="w-48 rounded border border-rose-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-rose-500 focus:outline-none dark:border-rose-800 dark:bg-slate-800 dark:text-white"
-                                      />
-                                      <button
-                                        type="button"
-                                        onClick={handleConfirmEntryReject}
-                                        className="rounded bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-700 whitespace-nowrap"
-                                      >
-                                        Confirm reject
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setRejectingTarget(null);
-                                          setRejectingReason('');
-                                        }}
-                                        className="rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap dark:border-slate-700 dark:text-slate-300"
-                                      >
-                                        Cancel
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                              </td>
-                            )}
-                          </tr>
-                        );
-                      })}
-                      {visibleClasses.length === 0 && (
-                        <tr>
-                          <td
-                            colSpan={fw.tr && !published ? 5 : 4}
-                            className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400"
-                          >
-                            No classes match this filter.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              );
-            })()}
-          </div>
-        )}
-      </section>
-
-      {/* Stage 2: AO Per-Trainer Boxes */}
-      {fw.tr && aoItem && (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                2. Academic Officer (AO) approval
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Review and track AO approval status per trainer as soon as trainers approve classes.
-              </p>
-            </div>
-            {fw.ao ? (
-              <span className="text-xs font-medium text-emerald-700 tabular-nums dark:text-emerald-400">
-                Forwarded {fw.ao}
-              </span>
-            ) : overview.anyTrainerApprovedClasses ? (
-              <button
-                type="button"
-                onClick={() => onForward('ao')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap"
-              >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Forward to AO ({overview.classesTrainerApproved} ready)</span>
-              </button>
-            ) : (
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                Waiting for at least one trainer to approve
-              </span>
-            )}
-          </div>
-
-          {fw.ao && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {overview.trainerSummaries.map((summary) => {
-                const aoPendingIds = summary.classes
-                  .filter((c) => c.trDecision.st === 'Approved' && c.aoDecision.st === 'Pending')
-                  .map((c) => c.entry.id);
-                const aoRemark = aoRemarksByTrainer[summary.trainerId] ?? '';
-                const needsAoAction = !published && aoPendingIds.length > 0;
-                const aoRejections = summary.rejectionNotes.filter((n) => n.stage === 'AO');
-
-                return (
-                  <article
-                    key={`ao-${summary.trainerId}`}
-                    className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-slate-900 truncate dark:text-white">
-                            {summary.trainerName}
-                          </h3>
-                          <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-                            Trainer: {summary.trainerApprovedCount}/{summary.totalClasses} · AO:{' '}
-                            {summary.aoApprovedCount}/{summary.totalClasses}
-                          </p>
-                        </div>
-                        <AoStageBadge summary={summary} />
-                      </div>
-
-                      {aoRejections.length > 0 && (
-                        <div className="rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-200">
-                          {aoRejections.map((note) => (
-                            <p key={note.entryId} className="tabular-nums">
-                              {note.schoolName} ({formatDisplayDate(note.date)}) — &ldquo;{note.reason}&rdquo;
+                {/* School Cards Grid (Front shows School header + 4 key summary fields; click to open full details page) */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {filteredSchoolCards.map((card) => (
+                    <article
+                      key={`school-card-${card.key}`}
+                      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-800"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleOpenSchoolDetails(card.key)}
+                        aria-label={`View approval details for ${card.schoolName}`}
+                        className="w-full space-y-3 text-left focus:outline-none"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-bold text-slate-900 leading-snug dark:text-white">
+                              {card.schoolName}
+                            </h3>
+                            <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                              {card.route} · {card.subjectLabel}
                             </p>
-                          ))}
-                        </div>
-                      )}
-
-                      {needsAoAction && (
-                        <div className="space-y-2 pt-0.5">
-                          <input
-                            type="text"
-                            value={aoRemark}
-                            onChange={(e) =>
-                              setAoRemarksByTrainer((prev) => ({ ...prev, [summary.trainerId]: e.target.value }))
-                            }
-                            placeholder="AO remarks (required to reject)"
-                            aria-label={`AO remarks for ${summary.trainerName}`}
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                          />
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (onDecideEntries(aoPendingIds, 'ao', 'Approved', aoRemark)) {
-                                  setAoRemarksByTrainer((prev) => ({ ...prev, [summary.trainerId]: '' }));
-                                }
-                              }}
-                              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>AO Approve ({aoPendingIds.length})</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (onDecideEntries(aoPendingIds, 'ao', 'Rejected', aoRemark)) {
-                                  setAoRemarksByTrainer((prev) => ({ ...prev, [summary.trainerId]: '' }));
-                                }
-                              }}
-                              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
-                            >
-                              <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>AO Reject</span>
-                            </button>
                           </div>
+                          <AoStageBadge summary={card} />
                         </div>
-                      )}
-                    </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 tabular-nums dark:border-slate-800 dark:text-slate-400">
-                      <span>{summary.aoLastTime ? `Updated ${summary.aoLastTime}` : 'No AO decision yet'}</span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
+                        <dl className="grid grid-cols-1 gap-1.5 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-[11px] dark:border-slate-800 dark:bg-slate-950/40">
+                          <div className="flex items-start justify-between gap-3">
+                            <dt className="font-medium text-slate-500 shrink-0 dark:text-slate-400">
+                              Training Date (From – To)
+                            </dt>
+                            <dd className="text-right font-semibold text-slate-900 tabular-nums dark:text-white">
+                              {card.fromDate} – {card.toDate}
+                            </dd>
+                          </div>
+                          <div className="flex items-start justify-between gap-3">
+                            <dt className="font-medium text-slate-500 shrink-0 dark:text-slate-400">Trainer Name</dt>
+                            <dd className="text-right font-semibold text-slate-900 dark:text-white">
+                              {card.trainerName}
+                            </dd>
+                          </div>
+                          <div className="flex items-start justify-between gap-3">
+                            <dt className="font-medium text-slate-500 shrink-0 dark:text-slate-400">Approved Status</dt>
+                            <dd
+                              className={`text-right font-semibold tabular-nums ${
+                                card.aoStatus === 'Approved'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : card.aoStatus === 'Partial'
+                                    ? 'text-indigo-700 dark:text-indigo-300'
+                                    : card.aoStatus === 'Pending'
+                                      ? 'text-amber-700 dark:text-amber-400'
+                                      : 'text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              {card.approvedStatusLabel}
+                            </dd>
+                          </div>
+                          <div className="flex items-start justify-between gap-3">
+                            <dt className="font-medium text-slate-500 shrink-0 dark:text-slate-400">Rejected Status</dt>
+                            <dd
+                              className={`text-right font-semibold tabular-nums ${
+                                card.aoRejectedCount > 0 || card.trainerRejectedCount > 0
+                                  ? 'text-rose-700 dark:text-rose-400'
+                                  : 'text-slate-600 dark:text-slate-400'
+                              }`}
+                            >
+                              {card.rejectedStatusLabel}
+                            </dd>
+                          </div>
+                        </dl>
+                      </button>
 
-      {/* Stage 3: Publish Official Schedule */}
-      {sched.entries.length > 0 && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">3. Publish official schedule</h2>
-            <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-              {published
-                ? 'All scheduled visits are recorded in the official trainer history log.'
-                : canPublish
-                  ? `Trainer (${overview.classesTrainerApproved}/${overview.totalClasses}) and AO (${overview.classesAoApproved}/${overview.totalClasses}) approvals are complete. You can publish the training schedule now.`
-                  : `Available once all trainer and AO approvals are completed (Trainer ${overview.classesTrainerApproved}/${overview.totalClasses} · AO ${overview.classesAoApproved}/${overview.totalClasses}).`}
-            </p>
-          </div>
-          {published ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>Published {sched.pub}</span>
-            </span>
-          ) : canPublish ? (
-            <button
-              type="button"
-              onClick={() => onForward('pub')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-              <span>Publish schedule</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled
-              title="Available once all Trainer and AO approvals are completed"
-              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-slate-200 px-5 py-2 text-sm font-semibold text-slate-500 whitespace-nowrap dark:bg-slate-800 dark:text-slate-500"
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-              <span>Publish schedule</span>
-            </button>
-          )}
-        </section>
-      )}
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 tabular-nums dark:border-slate-800 dark:text-slate-400">
+                        {card.readyToPublishCount > 0 && onPublishEntries ? (
+                          <button
+                            type="button"
+                            onClick={() => onPublishEntries(card.readyToPublishEntryIds)}
+                            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 whitespace-nowrap"
+                          >
+                            <Send className="h-3 w-3" aria-hidden="true" />
+                            <span>Publish ({card.readyToPublishCount})</span>
+                          </button>
+                        ) : card.publishedCount === card.totalClasses && card.totalClasses > 0 ? (
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                            Published ({card.publishedCount}/{card.totalClasses})
+                          </span>
+                        ) : (
+                          <span>{card.publishPendingCount} pending publish</span>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSchoolDetails(card.key)}
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 whitespace-nowrap dark:text-indigo-400 dark:hover:bg-indigo-950/50"
+                        >
+                          <span>View details</span>
+                          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                {filteredSchoolCards.length === 0 && (
+                  <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                    No schools match this approval filter or search query.
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">2. School approval status</h2>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+                  Forward the schedule to trainers first on Sheet 1. As trainers approve classes, School approval
+                  progress and progressive publish controls appear here.
+                </p>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSheet('trainer')}
+                    className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    Go to 1. Trainer &amp; class approvals
+                  </button>
+                  {!fw.tr && (
+                    <button
+                      type="button"
+                      onClick={() => onForward('tr')}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                    >
+                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Forward to trainers</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
 
       {published && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
-          Published. This is now the official training schedule.
+          All {overview.totalClasses} scheduled classes are published. This is now the official training schedule.
         </div>
       )}
     </div>

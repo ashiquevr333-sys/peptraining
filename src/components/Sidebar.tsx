@@ -4,35 +4,73 @@ import {
   CalendarPlus,
   CheckSquare,
   LayoutDashboard,
+  LogIn,
   X,
 } from 'lucide-react';
-import type { TabId } from '../types/scheduler';
+import type { AuthSession, TabId } from '../types/scheduler';
 
 interface SidebarProps {
   activeTab: TabId;
   selectedYear: string;
+  session: AuthSession;
+  trainerName?: string;
+  schoolName?: string;
   pendingApprovalsCount: number;
   mobileOpen: boolean;
   onSelectTab: (tab: TabId) => void;
   onCloseMobile: () => void;
 }
 
-const NAV_ITEMS: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
+const ADMIN_NAV_ITEMS: { id: TabId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'year', label: 'PEP Years', icon: CalendarDays },
   { id: 'dash', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'new', label: 'Create Schedule', icon: CalendarPlus },
   { id: 'app', label: 'Approval', icon: CheckSquare },
   { id: 'rep', label: 'Reports', icon: BarChart3 },
+  { id: 'portal', label: 'Portal Login', icon: LogIn },
 ];
 
 export function Sidebar({
   activeTab,
   selectedYear,
+  session,
+  trainerName,
+  schoolName,
   pendingApprovalsCount,
   mobileOpen,
   onSelectTab,
   onCloseMobile,
 }: SidebarProps) {
+  const navItems: { id: TabId; label: string; icon: typeof LayoutDashboard }[] =
+    session.role === 'school'
+      ? [
+          { id: 'app', label: 'School Approvals', icon: CheckSquare },
+          { id: 'portal', label: 'Switch Account', icon: LogIn },
+        ]
+      : session.role === 'trainer'
+        ? [
+            { id: 'app', label: 'My Approvals', icon: CheckSquare },
+            { id: 'portal', label: 'Switch Account', icon: LogIn },
+          ]
+        : ADMIN_NAV_ITEMS;
+
+  const accountTitle =
+    session.role === 'school'
+      ? schoolName || 'School'
+      : session.role === 'trainer'
+        ? trainerName || 'Trainer'
+        : 'HQ Admin';
+
+  const accountSubtitle =
+    session.role === 'school'
+      ? 'School Approval Portal'
+      : session.role === 'trainer'
+        ? 'Trainer Approval Portal'
+        : 'HQ Super Admin';
+
+  const navSectionLabel =
+    session.role === 'admin' ? 'Training Management' : 'Approval Portal';
+
   const navContent = (
     <div className="flex h-full flex-col bg-slate-900 text-slate-200">
       <div className="flex items-center justify-between border-b border-slate-800 px-5 py-5">
@@ -56,13 +94,19 @@ export function Sidebar({
       </div>
 
       <div className="px-4 pt-5 pb-2">
-        <p className="px-2 text-xs font-semibold text-slate-400">Training Management</p>
+        <p className="px-2 text-xs font-semibold text-slate-400">{navSectionLabel}</p>
       </div>
 
       <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 pb-6 overflow-y-auto">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = activeTab === item.id;
+          const isActive =
+            session.role === 'admin'
+              ? activeTab === item.id
+              : item.id === 'portal'
+                ? activeTab === 'portal'
+                : activeTab !== 'portal';
+
           return (
             <button
               key={item.id}
@@ -97,8 +141,8 @@ export function Sidebar({
       </nav>
 
       <div className="border-t border-slate-800 px-5 py-4">
-        <p className="text-xs font-semibold text-white">HQ Admin</p>
-        <p className="text-xs text-slate-400">HQ Super Admin</p>
+        <p className="truncate text-xs font-semibold text-white">{accountTitle}</p>
+        <p className="truncate text-xs text-slate-400">{accountSubtitle}</p>
       </div>
     </div>
   );

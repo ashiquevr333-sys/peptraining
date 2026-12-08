@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Clock, XCircle } from 'lucide-react';
 export type SemanticStatus =
   | 'Approved'
   | 'Published'
+  | 'Partial Publish'
   | 'Completed'
   | 'ACTIVE'
   | 'Pending'
@@ -22,6 +23,15 @@ export function StatusBadge({ status }: StatusBadgeProps) {
       <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 whitespace-nowrap dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{status === 'ACTIVE' ? 'Active' : status}</span>
+      </span>
+    );
+  }
+
+  if (status === 'Partial Publish') {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700 whitespace-nowrap dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-300">
+        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{status}</span>
       </span>
     );
   }
