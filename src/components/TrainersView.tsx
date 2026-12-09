@@ -107,10 +107,10 @@ export function TrainersView({
 
   const toggleSubject = (subj: SubjectCode) => {
     if (!editing) return;
-    const subjects = editing.subjects.includes(subj)
+    const nextSubjects = editing.subjects.includes(subj)
       ? editing.subjects.filter((s) => s !== subj)
       : [...editing.subjects, subj];
-    setEditing({ ...editing, subjects });
+    setEditing({ ...editing, subjects: nextSubjects });
   };
 
   const toggleCluster = (cluster: string) => {
@@ -140,26 +140,26 @@ export function TrainersView({
           <button
             type="button"
             onClick={closeEdit}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:border-teal-600 hover:text-teal-700 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-teal-400 dark:hover:text-teal-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to trainer settings</span>
           </button>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
             Editing trainer configuration
           </p>
         </div>
 
         <section
           aria-label={`Edit ${editing.name}`}
-          className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-[#11161E]"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
             <div>
-              <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Edit trainer</p>
-              <h2 className="mt-0.5 text-xl font-bold text-slate-900 dark:text-white">{editing.name}</h2>
+              <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">Edit trainer</p>
+              <h2 className="mt-0.5 text-xl font-bold text-zinc-900 dark:text-zinc-50">{editing.name}</h2>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
               {editing.subjects.length} subject(s) ·{' '}
               {editing.rts.length ? `${editing.rts.length} cluster(s)` : 'All clusters'} ·{' '}
               {editing.avd.length ? `${editing.avd.length} weekday(s)` : 'Any day'}
@@ -170,21 +170,22 @@ export function TrainersView({
           <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  Subjects taught ({editing.subjects.length} of {subjects.length})
+                <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                  Subjects taught (<span className="font-mono tabular-nums">{editing.subjects.length}</span> of{' '}
+                  <span className="font-mono tabular-nums">{subjects.length}</span>)
                 </span>
                 <div className="flex items-center gap-3 text-xs font-semibold">
                   <button
                     type="button"
                     onClick={() => setEditing({ ...editing, subjects: [...subjects] })}
-                    className="text-indigo-600 hover:underline dark:text-indigo-400"
+                    className="text-teal-700 hover:underline dark:text-teal-400"
                   >
                     Select all
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditing({ ...editing, subjects: [] })}
-                    className="text-slate-500 hover:underline dark:text-slate-400"
+                    className="text-zinc-500 hover:underline dark:text-zinc-400"
                   >
                     Clear
                   </button>
@@ -199,10 +200,10 @@ export function TrainersView({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleSubject(subj)}
-                      className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'border-indigo-600 bg-indigo-600 text-white'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-500 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-teal-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-teal-400'
                       }`}
                     >
                       {subj}
@@ -214,14 +215,14 @@ export function TrainersView({
 
             <div className="lg:col-span-6">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
                   Available weekdays ({editing.avd.length ? `${editing.avd.length} selected` : 'Any day'})
                 </span>
                 {editing.avd.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setEditing({ ...editing, avd: [] })}
-                    className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                    className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
                   >
                     Allow any day
                   </button>
@@ -236,10 +237,10 @@ export function TrainersView({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleDay(day)}
-                      className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`rounded-md border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'border-indigo-600 bg-indigo-600 text-white'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-500 dark:text-zinc-950'
+                          : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-teal-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-teal-400'
                       }`}
                     >
                       {DAY_NAMES[day]}
@@ -247,15 +248,15 @@ export function TrainersView({
                   );
                 })}
               </div>
-              <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
                 Leave all weekdays unselected to allow scheduling on any training day (Mon–Sat).
               </p>
             </div>
           </div>
 
           {/* Revisit gap & Pay */}
-          <div className="mt-6 grid grid-cols-1 gap-4 border-t border-slate-200 pt-5 sm:grid-cols-3 dark:border-slate-800">
-            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <div className="mt-6 grid grid-cols-1 gap-4 border-t border-zinc-200 pt-5 sm:grid-cols-3 dark:border-zinc-800">
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400">
               <span>School revisit gap (days)</span>
               <input
                 type="number"
@@ -263,27 +264,27 @@ export function TrainersView({
                 aria-label={`Revisit gap days for ${editing.name}`}
                 value={editing.gap}
                 onChange={(e) => setEditing({ ...editing, gap: Math.max(1, Number(e.target.value) || 1) })}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-sm font-medium text-zinc-900 tabular-nums focus:border-teal-600 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-teal-400"
               />
-              <span className="text-[11px] font-normal text-slate-500">
+              <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
                 Minimum days before the same trainer revisits the same preschool.
               </span>
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400">
               <span>Pay type</span>
               <select
                 aria-label={`Pay type for ${editing.name}`}
                 value={editing.pt}
                 onChange={(e) => setEditing({ ...editing, pt: e.target.value as PayType })}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-medium text-zinc-900 focus:border-teal-600 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-teal-400"
               >
                 <option value="session">Per session</option>
                 <option value="salary">Salary staff</option>
               </select>
             </label>
 
-            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-400">
               <span>{editing.pt === 'salary' ? 'Monthly salary (₹)' : 'Rate per session (₹)'}</span>
               <input
                 type="number"
@@ -291,40 +292,40 @@ export function TrainersView({
                 aria-label={editing.pt === 'salary' ? 'Monthly salary' : 'Rate per session'}
                 value={editing.amt}
                 onChange={(e) => setEditing({ ...editing, amt: Math.max(0, Number(e.target.value) || 0) })}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 tabular-nums dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-sm font-medium text-zinc-900 tabular-nums focus:border-teal-600 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-teal-400"
               />
             </label>
           </div>
 
           {/* Cluster Name Coverage */}
-          <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-800">
+          <div className="mt-6 border-t border-zinc-200 pt-5 dark:border-zinc-800">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
                   Cluster Name coverage ({editing.rts.length ? `${editing.rts.length} selected` : 'All clusters allowed'})
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
                   Leave empty to allow all clusters, or pick specific clusters for this trainer.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
                 <div className="relative w-56">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
                   <input
                     type="search"
                     value={clusterSearch}
                     onChange={(e) => setClusterSearch(e.target.value)}
                     placeholder="Filter cluster names..."
                     aria-label="Filter cluster names"
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="w-full rounded-md border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-teal-600 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-teal-400"
                   />
                 </div>
                 {editing.rts.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setEditing({ ...editing, rts: [] })}
-                    className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                    className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-400"
                   >
                     Allow all clusters
                   </button>
@@ -341,10 +342,10 @@ export function TrainersView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleCluster(c)}
-                    className={`rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                    className={`rounded-md border px-3 py-2 text-left text-xs font-semibold transition-colors ${
                       active
-                        ? 'border-indigo-600 bg-indigo-600 text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-500 dark:text-zinc-950'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-teal-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-teal-400'
                     }`}
                   >
                     {c}
@@ -352,7 +353,7 @@ export function TrainersView({
                 );
               })}
               {filteredClusters.length === 0 && (
-                <p className="col-span-full py-4 text-center text-xs text-slate-500">
+                <p className="col-span-full py-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
                   No clusters match "{clusterSearch}".
                 </p>
               )}
@@ -360,11 +361,11 @@ export function TrainersView({
           </div>
 
           {/* Footer actions */}
-          <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
             <button
               type="button"
               onClick={closeEdit}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               Cancel
             </button>
@@ -374,7 +375,7 @@ export function TrainersView({
                 onSaveTrainer(editing);
                 closeEdit();
               }}
-              className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="rounded-md bg-teal-700 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-800 whitespace-nowrap shrink-0 dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
             >
               Save trainer
             </button>
@@ -389,11 +390,11 @@ export function TrainersView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           {embedded ? (
-            <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Trainer settings</h2>
+            <h2 className="text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Trainer settings</h2>
           ) : (
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Trainer settings</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Trainer settings</h1>
           )}
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
             Manage subjects taught, cluster assignments, weekday availability, school revisit gaps, and compensation rates.
           </p>
         </div>
@@ -410,7 +411,7 @@ export function TrainersView({
           <button
             type="button"
             onClick={downloadSampleTrainersExcel}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-400 hover:text-indigo-600 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:border-teal-600 hover:text-teal-700 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-teal-400 dark:hover:text-teal-300"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Download sample (.xlsx)</span>
@@ -418,7 +419,7 @@ export function TrainersView({
           <button
             type="button"
             onClick={() => downloadTrainersExportExcel(trainers)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-400 hover:text-indigo-600 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:border-teal-600 hover:text-teal-700 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-teal-400 dark:hover:text-teal-300"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Export Excel</span>
@@ -427,7 +428,7 @@ export function TrainersView({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-800 whitespace-nowrap shrink-0 dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Import Excel</span>
@@ -439,7 +440,7 @@ export function TrainersView({
       {importError && (
         <div
           role="alert"
-          className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-200"
+          className="flex items-start justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
         >
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -459,13 +460,13 @@ export function TrainersView({
       {importSummary && (
         <section
           aria-label="Trainer Excel import preview"
-          className="rounded-xl border border-indigo-300 bg-white p-5 shadow-sm dark:border-indigo-700 dark:bg-slate-900"
+          className="rounded-lg border border-teal-500/60 bg-white p-5 dark:border-teal-500/50 dark:bg-[#11161E]"
         >
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
             <div>
-              <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Bulk Excel import preview</p>
-              <h3 className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">{importFileName}</h3>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+              <p className="text-xs font-semibold text-teal-700 dark:text-teal-400">Bulk Excel import preview</p>
+              <h3 className="mt-0.5 text-base font-bold text-zinc-900 dark:text-zinc-50">{importFileName}</h3>
+              <p className="mt-1 font-mono text-xs text-zinc-600 dark:text-zinc-400 tabular-nums">
                 {importSummary.validCount} valid row(s): {importSummary.updateCount} updating existing,{' '}
                 {importSummary.createCount} new
                 {importSummary.errorCount > 0 ? ` · ${importSummary.errorCount} skipped (errors)` : ''}
@@ -473,12 +474,12 @@ export function TrainersView({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <label className="flex items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
                 <span>Mode</span>
                 <select
                   value={importMode}
                   onChange={(e) => setImportMode(e.target.value as 'merge' | 'replace')}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-semibold text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 >
                   <option value="merge">Merge (update matching &amp; add new)</option>
                   <option value="replace">Replace all trainers with file</option>
@@ -492,17 +493,17 @@ export function TrainersView({
                   setImportFileName('');
                 }}
                 aria-label="Cancel trainer Excel import"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
           </div>
 
-          <div className="mt-4 max-h-72 overflow-x-auto overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800">
+          <div className="mt-4 max-h-72 overflow-x-auto overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-800">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/80">
-                <tr className="border-b border-slate-200 font-semibold text-slate-600 dark:border-slate-800 dark:text-slate-300">
+              <thead className="sticky top-0 bg-zinc-50 dark:bg-zinc-900">
+                <tr className="border-b border-zinc-200 font-semibold text-zinc-600 dark:border-zinc-800 dark:text-zinc-300">
                   <th className="px-3 py-2.5">Row</th>
                   <th className="px-3 py-2.5">Status</th>
                   <th className="px-3 py-2.5">Trainer name</th>
@@ -513,43 +514,43 @@ export function TrainersView({
                   <th className="px-3 py-2.5">Notes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                 {importSummary.rows.map((r) => (
-                  <tr key={r.rowNumber} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-3 py-2 tabular-nums text-slate-500">{r.rowNumber}</td>
+                  <tr key={r.rowNumber} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
+                    <td className="px-3 py-2 font-mono tabular-nums text-zinc-500">{r.rowNumber}</td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold ${
+                        className={`font-semibold ${
                           r.action === 'error'
-                            ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                            ? 'text-rose-700 dark:text-rose-400'
                             : r.action === 'update'
-                              ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                              : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              ? 'text-amber-700 dark:text-amber-400'
+                              : 'text-emerald-700 dark:text-emerald-400'
                         }`}
                       >
                         {r.action === 'error' ? 'Error' : r.action === 'update' ? 'Update' : 'Add new'}
                       </span>
                     </td>
-                    <td className="px-3 py-2 font-semibold text-slate-900 dark:text-white">{r.rawName}</td>
-                    <td className="px-3 py-2 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                    <td className="px-3 py-2 font-semibold text-zinc-900 dark:text-zinc-100">{r.rawName}</td>
+                    <td className="px-3 py-2 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
                       {r.trainer ? r.trainer.subjects.join(', ') : '—'}
                     </td>
-                    <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
+                    <td className="px-3 py-2 text-zinc-700 dark:text-zinc-300">
                       {r.trainer ? (r.trainer.rts.length ? r.trainer.rts.join('; ') : 'All clusters') : '—'}
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap text-slate-600 dark:text-slate-300">
+                    <td className="px-3 py-2 whitespace-nowrap text-zinc-600 dark:text-zinc-300">
                       {r.trainer ? (r.trainer.avd.length ? r.trainer.avd.map((d) => DAY_NAMES[d]).join(', ') : 'Any day') : '—'}
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap tabular-nums text-slate-600 dark:text-slate-300">
+                    <td className="px-3 py-2 whitespace-nowrap font-mono tabular-nums text-zinc-600 dark:text-zinc-300">
                       {r.trainer ? `${r.trainer.pt === 'salary' ? 'Salary' : 'Per session'} · ${formatInr(r.trainer.amt)}` : '—'}
                     </td>
-                    <td className="px-3 py-2 text-slate-600 dark:text-slate-400">
+                    <td className="px-3 py-2 text-zinc-600 dark:text-zinc-400">
                       {r.errors.length > 0 ? (
-                        <span className="text-rose-600 dark:text-rose-400">{r.errors.join('; ')}</span>
+                        <span className="text-rose-700 dark:text-rose-400">{r.errors.join('; ')}</span>
                       ) : r.warnings.length > 0 ? (
-                        <span className="text-amber-600 dark:text-amber-400">{r.warnings.join('; ')}</span>
+                        <span className="text-amber-700 dark:text-amber-400">{r.warnings.join('; ')}</span>
                       ) : (
-                        <span className="text-emerald-600 dark:text-emerald-400">Ready</span>
+                        <span className="text-emerald-700 dark:text-emerald-400">Ready</span>
                       )}
                     </td>
                   </tr>
@@ -565,7 +566,7 @@ export function TrainersView({
                 setImportSummary(null);
                 setImportFileName('');
               }}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="rounded-md border border-zinc-200 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
             >
               Cancel
             </button>
@@ -573,7 +574,7 @@ export function TrainersView({
               type="button"
               disabled={importSummary.validCount === 0}
               onClick={handleConfirmImport}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0 dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
             >
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Apply import ({importSummary.validCount})</span>
@@ -582,59 +583,59 @@ export function TrainersView({
         </section>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#11161E]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                <th className="px-5 py-3.5">Trainer</th>
-                <th className="px-4 py-3.5">Subjects</th>
-                <th className="px-4 py-3.5">Cluster Name</th>
-                <th className="px-4 py-3.5">Available days</th>
-                <th className="px-4 py-3.5 text-right">Revisit gap</th>
-                <th className="px-4 py-3.5">Pay</th>
-                <th className="px-5 py-3.5 text-right">Action</th>
+            <thead className="bg-zinc-50/70 dark:bg-white/[0.02]">
+              <tr className="border-b border-zinc-200 text-xs font-semibold text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                <th className="px-5 py-3">Trainer</th>
+                <th className="px-4 py-3">Subjects</th>
+                <th className="px-4 py-3">Cluster Name</th>
+                <th className="px-4 py-3">Available days</th>
+                <th className="px-4 py-3 text-right">Revisit gap</th>
+                <th className="px-4 py-3">Pay</th>
+                <th className="px-5 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
               {trainers.map((t) => (
-                <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="px-5 py-3.5 font-semibold text-slate-900 whitespace-nowrap align-top dark:text-white">
+                <tr key={t.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
+                  <td className="px-5 py-3.5 font-semibold text-zinc-900 whitespace-nowrap align-top dark:text-zinc-100">
                     {t.name}
                   </td>
 
                   <td className="px-4 py-3.5 align-top">
-                    <span className="text-slate-700 dark:text-slate-300">
-                      {t.subjects.length ? t.subjects.join(' · ') : <span className="text-slate-400">None</span>}
+                    <span className="font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                      {t.subjects.length ? t.subjects.join(' · ') : <span className="font-sans text-zinc-400">None</span>}
                     </span>
                   </td>
 
                   <td className="px-4 py-3.5 max-w-[240px] align-top">
-                    <span className="text-slate-700 dark:text-slate-300">
-                      {t.rts.length ? t.rts.join('; ') : <span className="text-slate-500">All clusters</span>}
+                    <span className="text-zinc-700 dark:text-zinc-300">
+                      {t.rts.length ? t.rts.join('; ') : <span className="text-zinc-500 dark:text-zinc-400">All clusters</span>}
                     </span>
                   </td>
 
                   <td className="px-4 py-3.5 align-top">
-                    <span className="text-slate-700 dark:text-slate-300">
+                    <span className="text-zinc-700 dark:text-zinc-300">
                       {t.avd.length ? (
                         t.avd.map((d) => DAY_NAMES[d]).join(', ')
                       ) : (
-                        <span className="text-slate-500">Any day</span>
+                        <span className="text-zinc-500 dark:text-zinc-400">Any day</span>
                       )}
                     </span>
                   </td>
 
-                  <td className="px-4 py-3.5 text-right tabular-nums whitespace-nowrap align-top">
-                    <span className="text-slate-700 dark:text-slate-300">{t.gap} days</span>
+                  <td className="px-4 py-3.5 text-right font-mono tabular-nums whitespace-nowrap align-top">
+                    <span className="text-zinc-700 dark:text-zinc-300">{t.gap} days</span>
                   </td>
 
                   <td className="px-4 py-3.5 align-top">
                     <div className="whitespace-nowrap">
-                      <p className="font-medium text-slate-800 dark:text-slate-200">
+                      <p className="font-medium text-zinc-800 dark:text-zinc-200">
                         {t.pt === 'salary' ? 'Salary staff' : 'Per session'}
                       </p>
-                      <p className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                      <p className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                         {t.amt ? `${formatInr(t.amt)} / ${t.pt === 'salary' ? 'month' : 'session'}` : 'Rate not set'}
                       </p>
                     </div>
@@ -645,7 +646,7 @@ export function TrainersView({
                       type="button"
                       onClick={() => startEdit(t)}
                       aria-label={`Edit ${t.name}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:border-teal-600 hover:text-teal-700 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-teal-400 dark:hover:text-teal-300"
                     >
                       <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Edit</span>

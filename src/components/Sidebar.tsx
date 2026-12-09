@@ -69,32 +69,36 @@ export function Sidebar({
         : 'HQ Super Admin';
 
   const navSectionLabel =
-    session.role === 'admin' ? 'Training Management' : 'Approval Portal';
+    session.role === 'admin' ? 'Operations' : 'Portal Access';
 
   const navContent = (
-    <div className="flex h-full flex-col bg-slate-900 text-slate-200">
-      <div className="flex items-center justify-between border-b border-slate-800 px-5 py-5">
+    <div className="flex h-full flex-col border-r border-zinc-200 bg-white text-zinc-700 dark:border-zinc-800/80 dark:bg-[#0D1117] dark:text-zinc-300">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800/80">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white tracking-tight">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-teal-700 text-xs font-extrabold text-white tracking-tight dark:bg-teal-500 dark:text-zinc-950">
             ZQ
           </div>
           <div className="min-w-0">
-            <p className="truncate font-semibold text-sm text-white leading-tight">ZeeQue Scheduler</p>
-            <p className="truncate text-xs text-slate-400">PEP {selectedYear}</p>
+            <p className="truncate font-bold text-sm text-zinc-950 leading-tight tracking-tight dark:text-white">
+              ZeeQue Scheduler
+            </p>
+            <p className="truncate text-xs text-zinc-500 font-mono tabular-nums dark:text-zinc-400">
+              PEP {selectedYear}
+            </p>
           </div>
         </div>
         <button
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation menu"
-          className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+          className="rounded-md p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 lg:hidden dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="px-4 pt-5 pb-2">
-        <p className="px-2 text-xs font-semibold text-slate-400">{navSectionLabel}</p>
+      <div className="px-5 pt-5 pb-2">
+        <p className="text-xs font-medium text-zinc-400 dark:text-zinc-500">{navSectionLabel}</p>
       </div>
 
       <nav aria-label="Primary navigation" className="flex-1 space-y-1 px-3 pb-6 overflow-y-auto">
@@ -116,20 +120,25 @@ export function Sidebar({
                 onCloseMobile();
               }}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
+              className={`flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:focus-visible:outline-teal-400 ${
                 isActive
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                  ? 'bg-teal-50/90 text-teal-800 font-semibold dark:bg-teal-950/50 dark:text-teal-300'
+                  : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-100'
               }`}
             >
               <span className="flex items-center gap-3 min-w-0">
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    isActive ? 'text-teal-700 dark:text-teal-400' : 'text-zinc-400 dark:text-zinc-500'
+                  }`}
+                  aria-hidden="true"
+                />
                 <span className="truncate">{item.label}</span>
               </span>
               {item.id === 'app' && pendingApprovalsCount > 0 && (
                 <span
-                  className={`tabular-nums text-xs font-semibold ${
-                    isActive ? 'text-indigo-100' : 'text-amber-400'
+                  className={`font-mono tabular-nums text-xs font-semibold ${
+                    isActive ? 'text-teal-700 dark:text-teal-300' : 'text-amber-700 dark:text-amber-400'
                   }`}
                 >
                   {pendingApprovalsCount}
@@ -140,25 +149,25 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="border-t border-slate-800 px-5 py-4">
-        <p className="truncate text-xs font-semibold text-white">{accountTitle}</p>
-        <p className="truncate text-xs text-slate-400">{accountSubtitle}</p>
+      <div className="border-t border-zinc-200 px-5 py-4 dark:border-zinc-800/80">
+        <p className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">{accountTitle}</p>
+        <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{accountSubtitle}</p>
       </div>
     </div>
   );
 
   return (
     <>
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64">{navContent}</aside>
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-[248px]">{navContent}</aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-zinc-950/60 backdrop-blur-xs"
             aria-hidden="true"
             onClick={onCloseMobile}
           />
-          <aside className="relative z-10 w-68 max-w-[85vw]">{navContent}</aside>
+          <aside className="relative z-10 w-[264px] max-w-[85vw]">{navContent}</aside>
         </div>
       )}
     </>

@@ -714,7 +714,7 @@ export default function App() {
           : sched.appr.filter((a) => a.k !== 'fin' && a.st === 'Pending').length;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen bg-[#F6F7F9] text-zinc-900 dark:bg-[#090C10] dark:text-zinc-100">
       <Sidebar
         activeTab={tab}
         selectedYear={selectedYear}
@@ -727,7 +727,7 @@ export default function App() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      <div className="lg:pl-64">
+      <div className="lg:pl-[248px]">
         <TopBar
           activeTab={tab}
           scheduleTab={tab === 'new' ? scheduleWorkspaceTab : undefined}
@@ -742,7 +742,7 @@ export default function App() {
           onOpenPortalLogin={() => setTab('portal')}
         />
 
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto max-w-[1260px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {tab === 'portal' ? (
             <PortalLoginView
               currentSession={session}
@@ -836,7 +836,10 @@ export default function App() {
                   onDragMoveDate={handleDragMoveDate}
                   onDragSwapRouteTrainers={handleDragSwapRouteTrainers}
                   onPublishSchedule={() => handleForward('pub')}
-                  onOpenApprovals={() => setTab('app')}
+                  onForward={handleForward}
+                  onPublishEntries={(entryIds) => handleForward('pub', entryIds)}
+                  onNavigate={setTab}
+                  onOpenApprovals={() => setScheduleWorkspaceTab('approval')}
                 />
               )}
 
@@ -872,7 +875,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-5 right-6 z-50 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-lg dark:bg-white dark:text-slate-900"
+          className="no-print fixed bottom-5 right-6 z-50 rounded-lg border border-zinc-800 bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white shadow-lg dark:border-zinc-200 dark:bg-white dark:text-zinc-950"
         >
           {toastMsg}
         </div>

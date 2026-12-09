@@ -57,15 +57,15 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
 
   if (!allEntries.length) {
     return (
-      <section className="rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h1 className="text-lg font-bold text-slate-900 dark:text-white">Reports</h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+      <section className="rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-[#11161E]">
+        <h1 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">Reports</h1>
+        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
           Generate a training schedule first. Attendance, completion, and payment reports are built from it.
         </p>
         <button
           type="button"
           onClick={() => onNavigate('new')}
-          className="mt-5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="mt-5 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 whitespace-nowrap shrink-0 dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
         >
           Go to Create Schedule
         </button>
@@ -149,11 +149,11 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
   return (
     <div className="space-y-6">
       {/* Header & Global Filters */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
+      <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-[#11161E]">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Reports & analytics</h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Reports &amp; analytics</h1>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
               Export date-wise, school-wise, trainer-wise, subject coverage, and monthly payment statements.
             </p>
           </div>
@@ -161,7 +161,7 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
             <button
               type="button"
               onClick={() => downloadReport('all')}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 whitespace-nowrap shrink-0 dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>Download all (CSV)</span>
@@ -169,7 +169,7 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-teal-600 hover:text-teal-700 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-teal-400 dark:hover:text-teal-300"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
               <span>Print / PDF</span>
@@ -192,22 +192,22 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
             selected={filters.s}
             onChange={(s) => setFilters((prev) => ({ ...prev, s }))}
           />
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
+          <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
             <span>From date</span>
             <input
               type="date"
               value={filters.f}
               onChange={(e) => setFilters((prev) => ({ ...prev, f: e.target.value }))}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-sm tabular-nums text-zinc-900 focus:border-teal-600 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
+          <label className="flex flex-col gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
             <span>To date</span>
             <input
               type="date"
               value={filters.e}
               onChange={(e) => setFilters((prev) => ({ ...prev, e: e.target.value }))}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm tabular-nums text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-sm tabular-nums text-zinc-900 focus:border-teal-600 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </label>
           <MultiSelectDropdown
@@ -221,63 +221,69 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
             <button
               type="button"
               onClick={() => setFilters(EMPTY_REPORT_FILTERS)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
             >
               Clear filters
             </button>
           )}
         </div>
 
-        <div className="mt-5 grid grid-cols-2 divide-y divide-slate-200 border-t border-slate-200 pt-4 sm:grid-cols-4 sm:divide-y-0 sm:divide-x dark:divide-slate-800 dark:border-slate-800">
-          <div className="py-2 sm:px-4 sm:first:pl-0">
-            <p className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{activeEntries.length}</p>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Trainings scheduled</p>
+        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-zinc-200 pt-4 sm:grid-cols-4 sm:gap-0 sm:divide-x divide-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <div className="sm:px-4 sm:first:pl-0">
+            <p className="font-mono text-2xl font-extrabold tabular-nums text-zinc-900 dark:text-zinc-50">
+              {activeEntries.length}
+            </p>
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Trainings scheduled</p>
           </div>
-          <div className="py-2 sm:px-4">
-            <p className="text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">{completedCount}</p>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Completed</p>
+          <div className="sm:px-4">
+            <p className="font-mono text-2xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
+              {completedCount}
+            </p>
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Completed</p>
           </div>
-          <div className="py-2 sm:px-4">
-            <p className="text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400">{cancelledCount}</p>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Cancelled</p>
+          <div className="sm:px-4">
+            <p className="font-mono text-2xl font-extrabold tabular-nums text-rose-700 dark:text-rose-400">
+              {cancelledCount}
+            </p>
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Cancelled</p>
           </div>
-          <div className="py-2 sm:px-4 sm:last:pr-0">
-            <p className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+          <div className="sm:px-4 sm:last:pr-0">
+            <p className="font-mono text-2xl font-extrabold tabular-nums text-zinc-900 dark:text-zinc-50">
               {coveredSchoolsCount} of {filteredSchools.length}
             </p>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Schools covered</p>
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Schools covered</p>
           </div>
         </div>
       </section>
 
       {/* Trainer Monthly Work & Payment Report */}
-      <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+      <section className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#11161E]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Trainer monthly work & payment report
+            <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+              Trainer monthly work &amp; payment report
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
               Payouts are calculated from completed sessions (sessions × rate) or fixed monthly salary.
             </p>
           </div>
           <button
             type="button"
             onClick={downloadMonthlyReport}
-            className="no-print inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="no-print inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-teal-600 hover:text-teal-700 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-teal-400 dark:hover:text-teal-300"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Download CSV</span>
           </button>
         </div>
 
-        <div className="no-print flex flex-wrap items-end gap-4 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800/80">
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+        <div className="no-print flex flex-wrap items-end gap-4 border-b border-zinc-100 px-5 py-3.5 dark:border-zinc-800/80">
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
             <span>Month</span>
             <select
               value={activeMonth}
               onChange={(e) => setMrMonth(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-sm text-zinc-900 focus:border-teal-600 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             >
               {months.map((m) => (
                 <option key={m} value={m}>
@@ -287,12 +293,12 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
             </select>
           </label>
 
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-400">
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
             <span>Trainer</span>
             <select
               value={mrTrainerId}
               onChange={(e) => setMrTrainerId(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-sm text-zinc-900 focus:border-teal-600 focus:bg-white focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
             >
               <option value="">All trainers</option>
               {trainers.map((t) => (
@@ -306,66 +312,70 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                <th className="px-5 py-3">Trainer</th>
-                <th className="px-4 py-3">Pay type</th>
-                <th className="px-4 py-3">Rate / salary</th>
-                <th className="px-4 py-3 text-right">Trainings done</th>
-                <th className="px-4 py-3 text-right">Sessions done</th>
-                <th className="px-4 py-3 text-right">Upcoming</th>
-                <th className="px-4 py-3 text-right">Cancelled</th>
-                <th className="px-5 py-3 text-right">Amount</th>
+            <thead className="bg-zinc-50/70 dark:bg-white/[0.02]">
+              <tr className="border-b border-zinc-200 text-xs font-semibold text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                <th className="px-5 py-2.5">Trainer</th>
+                <th className="px-4 py-2.5">Pay type</th>
+                <th className="px-4 py-2.5">Rate / salary</th>
+                <th className="px-4 py-2.5 text-right">Trainings done</th>
+                <th className="px-4 py-2.5 text-right">Sessions done</th>
+                <th className="px-4 py-2.5 text-right">Upcoming</th>
+                <th className="px-4 py-2.5 text-right">Cancelled</th>
+                <th className="px-5 py-2.5 text-right">Amount</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
               {monthlyData.rows.map((r) => (
-                <tr key={r.trainer.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="px-5 py-2.5 font-semibold text-slate-900 whitespace-nowrap dark:text-white">
+                <tr key={r.trainer.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
+                  <td className="px-5 py-2.5 font-semibold text-zinc-900 whitespace-nowrap dark:text-zinc-100">
                     {r.trainer.name}
                   </td>
-                  <td className="px-4 py-2.5 text-slate-600 whitespace-nowrap dark:text-slate-300">
+                  <td className="px-4 py-2.5 text-zinc-600 whitespace-nowrap dark:text-zinc-300">
                     {r.trainer.pt === 'salary' ? 'Salary staff' : 'Per session'}
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums text-slate-600 whitespace-nowrap dark:text-slate-300">
+                  <td className="px-4 py-2.5 font-mono tabular-nums text-zinc-600 whitespace-nowrap dark:text-zinc-300">
                     {r.trainer.amt
                       ? `${formatInr(r.trainer.amt)} / ${r.trainer.pt === 'salary' ? 'month' : 'session'}`
                       : 'Not set'}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">{r.doneCount}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">{r.doneSessions}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
+                    {r.doneCount}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
+                    {r.doneSessions}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
                     {r.upcomingSessions}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                  <td className="px-4 py-2.5 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
                     {r.cancelledCount}
                   </td>
-                  <td className="px-5 py-2.5 text-right font-bold tabular-nums text-slate-900 whitespace-nowrap dark:text-white">
+                  <td className="px-5 py-2.5 text-right font-mono font-bold tabular-nums text-zinc-900 whitespace-nowrap dark:text-zinc-100">
                     {formatInr(r.amount)}
                   </td>
                 </tr>
               ))}
-              <tr className="border-t border-slate-200 bg-slate-50 font-bold text-slate-900 dark:border-slate-800 dark:bg-slate-800/60 dark:text-white">
+              <tr className="border-t border-zinc-200 bg-zinc-50/80 font-bold text-zinc-900 dark:border-zinc-800 dark:bg-white/[0.03] dark:text-zinc-50">
                 <td colSpan={4} className="px-5 py-3">
                   Total
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums">{monthlyData.totalSessions}</td>
+                <td className="px-4 py-3 text-right font-mono tabular-nums">{monthlyData.totalSessions}</td>
                 <td colSpan={2} />
-                <td className="px-5 py-3 text-right tabular-nums">{formatInr(monthlyData.totalAmount)}</td>
+                <td className="px-5 py-3 text-right font-mono tabular-nums">{formatInr(monthlyData.totalAmount)}</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         {selectedTrainer && (
-          <div className="border-t border-slate-200 px-5 py-4 dark:border-slate-800">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Work details: {selectedTrainer.name} · {formatMonthYear(activeMonth)}
+          <div className="border-t border-zinc-200 px-5 py-4 dark:border-zinc-800">
+            <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+              Work details: {selectedTrainer.name} · <span className="font-mono">{formatMonthYear(activeMonth)}</span>
             </h3>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <thead className="bg-zinc-50/70 dark:bg-white/[0.02]">
+                  <tr className="border-b border-zinc-200 text-xs font-semibold text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
                     <th className="py-2 pr-4">Date</th>
                     <th className="py-2 px-3">Day</th>
                     <th className="py-2 px-3">School</th>
@@ -376,10 +386,10 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
                     <th className="py-2 pl-3 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
                   {trainerMonthDetails.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-6 text-center text-xs text-slate-500">
+                      <td colSpan={8} className="py-6 text-center text-xs text-zinc-500">
                         No trainings this month.
                       </td>
                     </tr>
@@ -391,17 +401,21 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
                           ? '—'
                           : formatInr(e.sessions * (Number(selectedTrainer.amt) || 0));
                       return (
-                        <tr key={e.id}>
-                          <td className="py-2.5 pr-4 tabular-nums whitespace-nowrap">{formatDisplayDate(e.date)}</td>
+                        <tr key={e.id} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
+                          <td className="py-2.5 pr-4 font-mono tabular-nums whitespace-nowrap">
+                            {formatDisplayDate(e.date)}
+                          </td>
                           <td className="py-2.5 px-3 whitespace-nowrap">{DAY_NAMES[parseIsoDate(e.date).getDay()]}</td>
-                          <td className="py-2.5 px-3 font-medium">{getSchoolName(schools, e.school)}</td>
-                          <td className="py-2.5 px-3 whitespace-nowrap">{e.route}</td>
+                          <td className="py-2.5 px-3 font-medium text-zinc-900 dark:text-zinc-100">
+                            {getSchoolName(schools, e.school)}
+                          </td>
+                          <td className="py-2.5 px-3 whitespace-nowrap text-zinc-600 dark:text-zinc-300">{e.route}</td>
                           <td className="py-2.5 px-3">{e.subject}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">{e.sessions}</td>
+                          <td className="py-2.5 px-3 text-right font-mono tabular-nums">{e.sessions}</td>
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <StatusBadge status={status} />
                           </td>
-                          <td className="py-2.5 pl-3 text-right tabular-nums font-medium">{pay}</td>
+                          <td className="py-2.5 pl-3 text-right font-mono tabular-nums font-medium">{pay}</td>
                         </tr>
                       );
                     })
@@ -419,13 +433,13 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
         const headers = table[0];
         const bodyRows = table.slice(1);
         return (
-          <section key={kind} className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">{REPORT_TITLES[kind]}</h2>
+          <section key={kind} className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[#11161E]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+              <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">{REPORT_TITLES[kind]}</h2>
               <button
                 type="button"
                 onClick={() => downloadReport(kind)}
-                className="no-print inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                className="no-print inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-teal-600 hover:text-teal-700 whitespace-nowrap shrink-0 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-teal-400 dark:hover:text-teal-300"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Download CSV</span>
@@ -433,25 +447,25 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
             </div>
             <div className="overflow-x-auto max-h-[380px]">
               <table className="w-full text-left text-sm">
-                <thead className="sticky top-0 bg-white dark:bg-slate-900">
-                  <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <thead className="sticky top-0 bg-zinc-50 dark:bg-zinc-900">
+                  <tr className="border-b border-zinc-200 text-xs font-semibold text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
                     {headers.map((h, i) => (
-                      <th key={i} className="px-4 py-3 first:px-5 last:px-5 whitespace-nowrap">
+                      <th key={i} className="px-4 py-2.5 first:px-5 last:px-5 whitespace-nowrap">
                         {h}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
                   {bodyRows.length === 0 ? (
                     <tr>
-                      <td colSpan={headers.length} className="px-5 py-8 text-center text-sm text-slate-500">
+                      <td colSpan={headers.length} className="px-5 py-8 text-center text-sm text-zinc-500">
                         Nothing in this filter range.
                       </td>
                     </tr>
                   ) : (
                     bodyRows.map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <tr key={rIdx} className="hover:bg-zinc-50 dark:hover:bg-white/[0.03]">
                         {row.map((cell, cIdx) => {
                           const isStatusCell = cell === 'Completed' || cell === 'Cancelled' || cell === 'Upcoming';
                           const isNumeric = typeof cell === 'number';
@@ -461,8 +475,8 @@ export function ReportsView({ schools, trainers, subjects, allEntries, today, on
                               key={cIdx}
                               title={isLongRemaining ? String(cell) : undefined}
                               className={`px-4 py-2.5 first:px-5 last:px-5 ${
-                                cIdx === 0 ? 'font-medium text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'
-                              } ${isNumeric ? 'tabular-nums' : ''} ${isLongRemaining ? 'max-w-md truncate' : ''}`}
+                                cIdx === 0 ? 'font-medium text-zinc-900 dark:text-zinc-100' : 'text-zinc-700 dark:text-zinc-300'
+                              } ${isNumeric ? 'font-mono tabular-nums' : ''} ${isLongRemaining ? 'max-w-md truncate' : ''}`}
                             >
                               {isStatusCell ? <StatusBadge status={cell} /> : cell}
                             </td>

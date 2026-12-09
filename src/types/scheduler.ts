@@ -107,7 +107,7 @@ export interface CommonLeave {
 }
 
 export type TabId = 'year' | 'dash' | 'new' | 'app' | 'rep' | 'portal';
-export type ScheduleWorkspaceTab = 'planner' | 'settings';
+export type ScheduleWorkspaceTab = 'planner' | 'approval' | 'settings';
 export type SettingsTabId = 'schools' | 'trainers' | 'clusters' | 'subjects' | 'leaves';
 export type MonthFilterTab = 'sch' | 'today' | 'all' | 'done' | 'cancel';
 export type ReportKind = 'date' | 'school' | 'trainer' | 'subject';
